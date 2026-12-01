@@ -72,7 +72,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 错误图标移到侧栏底部 | 通过 | 截图：红色「bug 1」位于「设置」上方、版本号之上 |
 | 顶部商店头图横幅 | 通过（布局）/ 受限（取图） | 截图确认：宽度撑满内容区、高度按 460×215 比例等比缩放（960 宽 → 约 448px 高），测试图的两个色块完整可见、无裁切；本机访问 `store_item_assets` 当前 5xx，已加 2 次重试且不永久失败 |
 | 写入 Steam 启动选项 | 单测通过，未在真实 localconfig 上执行 | 11 个 Core 用例（替换/插入/新建块/转义/括号平衡/缺 apps 报错/账号换算与匹配）+ 4 个 App 用例（成功写入、Steam 运行中取消、账号找不到、SteamID 自动校正） |
-| SteamID64 自动校正 | 单测通过 | `Detect_AutoCorrectsSteamIdFromLocalAccount`；本机实测：设置里的 76561198100031326 对应账号 139743396，而 userdata 是 139765598 / 1280147404，点「自动探测」后会被校正 |
+| SteamID64 自动校正 | 单测通过 | `Detect_AutoCorrectsSteamIdFromLocalAccount`；换算基数已按实测校正：`SteamID64 = 76561197960265728 + AccountID`，即 76561198100031326 ↔ userdata\139765598 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

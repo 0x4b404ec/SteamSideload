@@ -61,7 +61,7 @@ public class LaunchOptionsFlowTests : IDisposable
     {
         SteamInstallPath = _root.FullName,
         DefaultLibraryPath = _root.FullName,
-        SteamId64 = "76561198100053528",   // 对应 userdata\139765598
+        SteamId64 = "76561198100031326",   // 对应 userdata\139765598
         Presets =
         {
             new CustomManifestPreset
@@ -135,12 +135,12 @@ public class LaunchOptionsFlowTests : IDisposable
         var dialogs = new FakeDialogs();
         var vm = new SettingsViewModel(new SettingsCoordinator(new FakeStore()), locator, dialogs)
         {
-            SteamId64 = "76561198100031326"   // 错误值
+            SteamId64 = "76561198000000000"   // 错误值
         };
 
         vm.DetectCommand.Execute(null);
 
-        Assert.Equal("76561198100053528", vm.SteamId64);
+        Assert.Equal("76561198100031326", vm.SteamId64);
         Assert.Contains(dialogs.Infos, i => i.Contains("已校正"));
     }
 }

@@ -152,8 +152,8 @@ public class LaunchOptionsStoreTests
     [Fact]
     public void SteamUserData_ConvertsBetweenAccountIdAndSteamId64()
     {
-        Assert.Equal("139765598", SteamUserData.ToAccountId("76561198100053528"));
-        Assert.Equal("76561198100053528", SteamUserData.ToSteamId64("139765598"));
+        Assert.Equal("139765598", SteamUserData.ToAccountId("76561198100031326"));
+        Assert.Equal("76561198100031326", SteamUserData.ToSteamId64("139765598"));
         Assert.Null(SteamUserData.ToAccountId("123"));
         Assert.Null(SteamUserData.ToAccountId(""));
     }
@@ -175,7 +175,7 @@ public class LaunchOptionsStoreTests
 
         var account1 = Assert.Single(accounts);
         Assert.Equal("139765598", account1.AccountId);
-        Assert.Equal("76561198100053528", account1.SteamId64);
+        Assert.Equal("76561198100031326", account1.SteamId64);
     }
 
     [Fact]
@@ -193,6 +193,6 @@ public class LaunchOptionsStoreTests
         // 两个账号：按 SteamID64 精确匹配
         Assert.Equal("1280147404", SteamUserData.FindAccount(tmp.Path, SteamUserData.ToSteamId64("1280147404"))!.AccountId);
         // 配置里的 ID 对不上任何本机账号 → 多账号时返回 null（不猜）
-        Assert.Null(SteamUserData.FindAccount(tmp.Path, "76561198100031326"));
+        Assert.Null(SteamUserData.FindAccount(tmp.Path, "76561198000000000"));
     }
 }

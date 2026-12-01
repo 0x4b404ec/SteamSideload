@@ -10,7 +10,8 @@ public sealed record SteamAccount(string AccountId, string SteamId64, string Loc
 /// </summary>
 public static class SteamUserData
 {
-    private const long SteamId64Base = 76561197960287930;
+    // SteamID64 = 76561197960265728 + AccountID（AccountID 就是 userdata 下的目录名）。
+    private const long SteamId64Base = 76561197960265728;
 
     public static string? ToAccountId(string? steamId64)
     {
