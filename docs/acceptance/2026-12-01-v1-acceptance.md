@@ -47,6 +47,8 @@
 
 - 两个包都实测可启动：窗口标题「Steam 侧载助手」，进程稳定不退出，`<exe>\config` 与 `<exe>\logs` 正确创建
 
+后续 `v0.1.1`（同日，内容为「关于」区块、侧栏更新入口、MIT 许可证）：Actions 全绿，`SteamSideload-0.1.1-win-x64.zip` 2.97 MB / `-selfcontained.zip` 65.98 MB；从 Release 下载后实测 exe 的 `ProductVersion` 为 `0.1.1+f693cc0…`、双击可启动、侧栏显示 `v0.1.1 · .NET 8`；`/releases/latest` 已指向 v0.1.1（应用内检查更新据此判断）。
+
 ## 3. 手工验证（真实运行）
 
 | 项目 | 结果 | 证据 |
