@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 121 | 全绿 |
-| `SteamSideload.App.Tests` | 59 | 全绿 |
-| 合计 | 180 | 全绿 |
+| `SteamSideload.App.Tests` | 62 | 全绿 |
+| 合计 | 183 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
