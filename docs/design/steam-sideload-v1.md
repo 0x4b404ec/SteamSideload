@@ -475,12 +475,12 @@ Generate()
 - 图标：`assets/icon-source.png`（手绘兔子原图）+ `assets/app.ico`（多尺寸，由 `tools/IconBuilder` 生成）+
   `assets/app-titlebar.png`（标题栏 16px）；
   ≥48px 用完整画面，≤32px 裁到"耳朵 + 脸"，16/24 再收紧，保证小尺寸可辨
-- 分发：`dotnet publish -c Release -r win-x64 --self-contained false` → 便携目录 zip，需 .NET 8 Desktop Runtime；安装包（Inno Setup）与单文件发布留 v2
+- 分发：GitHub Actions 在 tag `v*` 时自动构建并发布两个包——框架依赖（约 3 MB zip，需 .NET 8 Desktop Runtime）与自包含单文件（约 71 MB，解压即用）；安装包（Inno Setup）留 v2
 
 ## 16. 后续版本（记录，不实现）
 
 1. 写入 `localconfig.vdf` 的 LaunchOptions（带备份 + 回读校验，需 Steam 退出）
-2. 单文件/自包含发布与安装包
+2. 安装包（Inno Setup）；单文件/自包含发布与 CI 自动发版已在 v1 完成
 3. 预设导入导出、批量导入常见国服游戏模板
 4. 直接调用 Steam 协议 `steam://` 打开属性页
 5. 深色/浅色跟随系统主题

@@ -1,0 +1,91 @@
+name: Release
+
+# 发版唯一入口：推一个 v 开头的 tag（如 v0.1.0）。
+# 版本号由 tag 决定，不让 Directory.Build.props 参与发布，避免两处数字对不上。
+on:
+  push:
+    tags:
+      - 'v*'
+
+# gh release create 需要写权限；构建和测试只用到读权限
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 构建并发布
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # 这里刻意不跑 `dotnet test`（不带参数）：仓库用 .slnx，需要 SDK 9.0.200+ 才能解析，
+      # 而下面固定用 SDK 8 保证可复现，所以直接指定两个测试项目。
+      - name: 解析版本号
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
+            throw "标签必须是 v<major>.<minor>.<patch>[-预发布标识]，实际收到：$tag"
+          }
+          $version = $Matches[1]
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "版本号：$version"
+
+      # 测试不过就不发布：宁可这一版发不出去，也不要把坏版本放进 Release
+      - name: 跑单测
+        shell: pwsh
+        run: |
+          dotnet test tests\SteamSideload.Core.Tests -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw "Core 单测失败，终止发布" }
+          dotnet test tests\SteamSideload.App.Tests -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw "App 单测失败，终止发布" }
+
+      - name: 发布（框架依赖）
+        shell: pwsh
+        run: |
+          dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false `
+            -p:Version=$env:VERSION -p:DebugType=none -o build\framework-dependent
+
+      - name: 发布（自包含单文件）
+        shell: pwsh
+        run: |
+          dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained true `
+            -p:Version=$env:VERSION -p:DebugType=none `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o build\self-contained
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path build\framework-dependent\* `
+            -DestinationPath "dist\SteamSideload-$env:VERSION-win-x64.zip" -Force
+          Compress-Archive -Path build\self-contained\* `
+            -DestinationPath "dist\SteamSideload-$env:VERSION-win-x64-selfcontained.zip" -Force
+          Get-ChildItem dist | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 2) } } | Format-Table -AutoSize
+
+      - name: 创建 Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ghArgs = @(
+            'release', 'create', $env:TAG,
+            '--verify-tag',
+            '--title', "Steam 侧载助手 $env:TAG",
+            '--generate-notes'
+          )
+          if ($env:VERSION -match '-') { $ghArgs += '--prerelease' }
+          $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64.zip"
+          $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64-selfcontained.zip"
+          gh @ghArgs

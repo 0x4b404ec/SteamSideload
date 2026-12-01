@@ -4,6 +4,17 @@
 
 原理是生成 `steamapps\appmanifest_<AppID>.acf` 和一个占位可执行文件，再用 Steam 的「启动选项」把启动目标替换成你本机的真实客户端。工具只读写本机 Steam 数据文件，不分发游戏内容、不修改游戏本体、不绕过 DRM。
 
+## 下载
+
+在 [Releases](https://github.com/0x4b404ec/SteamSideload/releases) 里选一个，解压后双击 `SteamSideload.exe`：
+
+| 包 | 大小 | 前提 |
+|---|---|---|
+| `SteamSideload-<版本>-win-x64-selfcontained.zip` | 约 71 MB | **什么都不用装**，解压即用 |
+| `SteamSideload-<版本>-win-x64.zip` | 约 3 MB | 需先装 [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)（x64） |
+
+两个包功能完全一样，只是体积和依赖不同。
+
 ## 五步用起来
 
 1. **设置**（左下角）：确认 Steam 安装路径、默认库路径、SteamID64（点「自动探测」通常能自动填好）
@@ -17,7 +28,7 @@
 ## 系统要求
 
 - Windows 10 1809+ / Windows 11，x64
-- .NET 8 Desktop Runtime（框架依赖发布）。也可自行改成自包含发布，代价是体积从约 1 MB 涨到 60 MB+
+- **自包含包**无需额外安装；**框架依赖包**需要 .NET 8 Desktop Runtime（x64）
 - 已安装 Steam 客户端，且目标游戏的国服客户端已装好
 - **程序需要放在可写目录**（配置写在 `<程序目录>\config\settings.json`；装在 `Program Files` 下且不提权会保存失败）
 
@@ -74,6 +85,19 @@ src/SteamSideload.App    # WPF + WPF UI（FluentWindow/NavigationView）+ Commun
 tests/                   # Core 单测 + App 视图模型单测与 XAML 冒烟
 docs/                    # 设计文档、实现计划、验收记录
 ```
+
+## 发版
+
+版本号只由 tag 决定（`Directory.Build.props` 里的 `0.1.0` 只在本地开发时用）：
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+推上去后 `.github/workflows/release.yml` 在 `windows-latest` 上跑 186 个测试 → 打两个包 → 创建 Release。
+测试不过就终止，不会发出半成品；失败可在 Actions 页面直接 Re-run，不必重新打 tag。
+tag 带预发布标识（如 `v0.2.0-beta1`）会标成 Pre-release。
 
 ## 免责声明
 
