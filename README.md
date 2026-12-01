@@ -73,4 +73,4 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ## 许可
 
-MIT
+[MIT](LICENSE)
