@@ -39,6 +39,29 @@ public sealed partial class CustomManifestViewModel
     /// <summary>后台刷新头图；切换 manifest、更新数据后调用。</summary>
     internal void RefreshHeaderImage() => _ = RefreshHeaderImageAsync();
 
+    /// <summary>
+    /// 切换 manifest 时的完整刷新：清掉上一个条目遗留的"发现更新"提示 → 刷新头图 → 后台核对。
+    /// 本预设还没填过 BuildID/Manifest 时不提示更新（生成前本来就要补，提示只会制造噪音）。
+    /// </summary>
+    internal async Task RefreshForPresetAsync()
+    {
+        // 提示是"这个 manifest 有更新"，不能跟着标签走。
+        HasPendingUpdate = false;
+        PendingUpdateText = "";
+
+        var hadStoredBuild = !string.IsNullOrWhiteSpace(BuildId);
+        var hadStoredManifest = !string.IsNullOrWhiteSpace(Manifest);
+
+        RefreshHeaderImage();
+        await CheckForUpdatesAsync();
+
+        if (!hadStoredBuild || !hadStoredManifest)
+        {
+            HasPendingUpdate = false;
+            PendingUpdateText = "";
+        }
+    }
+
     private async Task RefreshHeaderImageAsync()
     {
         // 先清空：换到没有头图的 manifest 时横幅要立即消失，而不是挂着上一个游戏的图。

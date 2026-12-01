@@ -330,6 +330,78 @@ public class SteamDbCacheFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task RefreshForPreset_DoesNotFlagUpdateForPresetWithoutStoredBuild()
+    {
+        // 新 manifest 只填了 AppID：服务器有数据，但本地还没存 build/manifest，
+        // 切换过去不该弹"发现更新"（生成前本来就要补全）。
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset { Name = "绝区零", AppId = "4162040" });
+        settings.CurrentPresetName = "绝区零";
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(settings),
+            steamDb: new FakeSteamDb(Lookup("Zenless Zone Zero", "26537137", "4369774232959751264")));
+        vm.LoadSettings();
+
+        await vm.RefreshForPresetAsync();
+
+        Assert.False(vm.HasPendingUpdate);
+        Assert.Equal("", vm.PendingUpdateText);
+    }
+
+    [Fact]
+    public async Task RefreshForPreset_ClearsPendingLeftFromPreviousPreset()
+    {
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset
+        {
+            Name = "旧版本",
+            AppId = "3513350",
+            BuildId = "111",
+            Manifest = "222",
+        });
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(settings),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "26726998", "7140971755236343187")));
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.BuildId = "111";
+        vm.Manifest = "222";
+
+        await vm.CheckForUpdatesAsync();
+        Assert.True(vm.HasPendingUpdate);
+
+        // 切到另一个没有任何本地数据的 manifest
+        var empty = vm.CreatePreset();
+        await vm.RefreshForPresetAsync();
+
+        Assert.False(vm.HasPendingUpdate);
+        Assert.Equal("", vm.PendingUpdateText);
+    }
+
+    [Fact]
+    public async Task RefreshForPreset_StillFlagsWhenStoredBuildIsOutdated()
+    {
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset
+        {
+            Name = "旧版本",
+            AppId = "3513350",
+            BuildId = "111",
+            Manifest = "222",
+        });
+        settings.CurrentPresetName = "旧版本";
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(settings),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "26726998", "7140971755236343187")));
+        vm.LoadSettings();
+
+        await vm.RefreshForPresetAsync();
+
+        Assert.True(vm.HasPendingUpdate);
+        Assert.Contains("111", vm.PendingUpdateText);
+    }
+
+    [Fact]
     public void SwitchingPreset_LoadsCachedDepotCandidatesWithoutOverwritingForm()
     {
         var settings = Settings(_library.Path);
