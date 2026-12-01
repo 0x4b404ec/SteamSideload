@@ -70,7 +70,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 点击图标打开日志窗口 | 未点测 | 日志窗口构造已由 UI 冒烟测试覆盖；本机自动化被安全策略拦截（合成鼠标事件被拒、UIA Invoke 对 Wpf.Ui 按钮无效），需人工点一下确认 |
 | 单实例 | 通过 | 实跑：第二个进程 3 秒内退出，进程数保持 1；另有 `SingleInstanceGuardTests` 覆盖互斥量与激活通知 |
 | 错误图标移到侧栏底部 | 通过 | 截图：红色「bug 1」位于「设置」上方、版本号之上 |
-| 顶部商店头图横幅 | 通过（布局）/ 受限（取图） | 截图确认 150px 横幅、圆角、位于内容顶部；本机访问 `store_item_assets` 当前 5xx，已加 2 次重试且不永久失败，恢复后自动出现 |
+| 顶部商店头图横幅 | 通过（布局）/ 受限（取图） | 截图确认：宽度撑满内容区、高度按 460×215 比例等比缩放（960 宽 → 约 448px 高），测试图的两个色块完整可见、无裁切；本机访问 `store_item_assets` 当前 5xx，已加 2 次重试且不永久失败 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

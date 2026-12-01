@@ -17,11 +17,12 @@
             <!-- 单列布局：表单铺满可用宽度（上限 960，避免超宽屏拉成一条） -->
             <StackPanel MaxWidth="960" HorizontalAlignment="Left">
 
-                <!-- 商店头图（SteamDB header_image）：没有就整块隐藏 -->
-                <Border CornerRadius="8" Height="150" Margin="0,0,0,16" ClipToBounds="True"
+                <!-- 商店头图（SteamDB header_image）：宽度撑满，高度按图片比例缩放 -->
+                <Border CornerRadius="8" Margin="0,0,0,16" ClipToBounds="True"
                         Visibility="{Binding HeaderImagePath, Converter={StaticResource NonEmpty}}">
                     <Image Source="{Binding HeaderImagePath, Converter={StaticResource PathToImage}}"
-                           Stretch="UniformToFill" />
+                           Stretch="Uniform"
+                           HorizontalAlignment="Stretch" />
                 </Border>
 
                 <Grid Margin="0,0,0,4">
