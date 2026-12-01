@@ -14,9 +14,9 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 121 | 全绿 |
-| `SteamSideload.App.Tests` | 65 | 全绿 |
-| 合计 | 186 | 全绿 |
+| `SteamSideload.Core.Tests` | 145 | 全绿 |
+| `SteamSideload.App.Tests` | 73 | 全绿 |
+| 合计 | 218 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -38,12 +38,14 @@
 
 ## 2. 发布产物
 
-```
-dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
-```
+由 `.github/workflows/release.yml` 在推 `v*` tag 时构建；`v0.1.0` 首次发布已跑通（Actions 全绿，Release 由 `gh release create` 创建）：
 
-- 结果：10 个文件，合计 **6.71 MB**（框架依赖，需 .NET 8 Desktop Runtime；其中 `Wpf.Ui.dll` 约 6.5 MB，是 UI 库自身成本）
-- `publish\SteamSideload.exe` 双击可启动，窗口标题「Steam 侧载助手」，进程稳定不退出
+| 资产 | 大小 | 说明 |
+|---|---|---|
+| `SteamSideload-0.1.0-win-x64.zip` | 2.93 MB | 框架依赖（解压 8 个文件 7.01 MB），需 .NET 8 Desktop Runtime |
+| `SteamSideload-0.1.0-win-x64-selfcontained.zip` | 65.94 MB | 自包含单文件 `SteamSideload.exe`，解压即用 |
+
+- 两个包都实测可启动：窗口标题「Steam 侧载助手」，进程稳定不退出，`<exe>\config` 与 `<exe>\logs` 正确创建
 
 ## 3. 手工验证（真实运行）
 
@@ -75,6 +77,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | SteamID64 自动校正 | 单测通过 | `Detect_AutoCorrectsSteamIdFromLocalAccount`；换算基数已按实测校正：`SteamID64 = 76561197960265728 + AccountID`（示例值已脱敏：76561197972611406 ↔ userdata\12345678） |
 | 切换标签不串数据 | 单测通过 | `RefreshForPreset_DoesNotFlagUpdateForPresetWithoutStoredBuild`、`RefreshForPreset_ClearsPendingLeftFromPreviousPreset`、`RefreshForPreset_DiscardsResultWhenPresetChangedDuringCheck`（核对中切走标签会丢弃结果，不写 LastFetchedAt） |
 | 目标库统一走设置 | 单测通过 | `TargetLibraryPolicyTests`：旧预设的目标库值在打开时被清空、`ResolvedLibraryPath` 等于设置里的路径、且不会因此被判定为"未保存改动" |
+| 设置页「关于」区块 | 通过 | 截图：图标 + 名称 + `版本 v0.1.0（Beta）` + 版权、分隔线、检查更新按钮、三个蓝色链接、底部 InfoBar |
+| 检查更新（GitHub Releases API） | 通过 | 实测 `api.github.com/repos/0x4b404ec/SteamSideload/releases/latest` 返回 `tag_name: v0.1.0` 与两个资产；Core 侧 24 个用例覆盖版本比较/404/非 2xx/坏 JSON/超时，App 侧 8 个用例覆盖四种结局的文案与"查不到 ≠ 已最新" |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |
