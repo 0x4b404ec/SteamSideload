@@ -53,16 +53,16 @@ public sealed class FakeGuard : ISteamProcessGuard
 
 public sealed class FakeSteamDb : ISteamDbClient
 {
-    private readonly DepotInfo? _info;
+    private readonly AppLookup? _lookup;
 
-    public FakeSteamDb(DepotInfo? info = null) => _info = info;
+    public FakeSteamDb(AppLookup? lookup = null) => _lookup = lookup;
 
     public int CallCount { get; private set; }
 
-    public Task<DepotInfo?> FetchAsync(string appId, string depotId, CancellationToken ct)
+    public Task<AppLookup?> FetchByAppAsync(string appId, CancellationToken ct)
     {
         CallCount++;
-        return Task.FromResult(_info);
+        return Task.FromResult(_lookup);
     }
 }
 

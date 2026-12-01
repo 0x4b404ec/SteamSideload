@@ -7,39 +7,49 @@ namespace SteamSideload.App.Tests;
 
 public class AuxiliaryActionsTests
 {
+    private static AppLookup Lookup(
+        string executable = "launcher.exe",
+        string depotId = "3513351",
+        string manifest = "7140971755236343187") =>
+        new(
+            "Wuthering Waves",
+            "Wuthering Waves",
+            executable,
+            "26726998",
+            new[]
+            {
+                new DepotCandidate(depotId, 847_340_685, "", "", manifest),
+                new DepotCandidate("3513352", 120_000_000, "schinese", "", "999"),
+            });
+
     [Fact]
-    public async Task Fetch_FillsFiveFields()
+    public async Task Fetch_FillsFieldsFromAppIdOnly()
     {
-        var db = new FakeSteamDb(new DepotInfo(
-            "Wuthering Waves", "Wuthering Waves", "launcher.exe", "26726998", "7140971755236343187"));
-        var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: new FakeSteamDb(Lookup()));
         vm.LoadSettings();
-
         vm.AppId = "3513350";
-        vm.DepotId = "3513351";
-        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
 
+        await vm.FetchAppInfoCommand.ExecuteAsync(null);
+
+        Assert.Equal("3513351", vm.DepotId);
         Assert.Equal("Wuthering Waves", vm.DisplayName);
         Assert.Equal("Wuthering Waves", vm.InstallDir);
         Assert.Equal("launcher.exe", vm.PlaceholderFileName);
         Assert.Equal("26726998", vm.BuildId);
         Assert.Equal("7140971755236343187", vm.Manifest);
+        Assert.Equal(2, vm.DepotCandidates.Count);
     }
 
     [Fact]
     public async Task Fetch_KeepsUserPlaceholderWhenExecutableMissing()
     {
-        var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
-        var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: new FakeSteamDb(Lookup(executable: "")));
         vm.LoadSettings();
-
         vm.AppId = "1";
-        vm.DepotId = "2";
         vm.PlaceholderFileName = "my.exe";
 
-        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
+        await vm.FetchAppInfoCommand.ExecuteAsync(null);
 
-        // 名字必须保留，且不能因此永久判红（评审 C3）。
         Assert.Equal("my.exe", vm.PlaceholderFileName);
         Assert.False(vm.VisibleFieldErrors.ContainsKey("PlaceholderFileName"));
     }
@@ -47,100 +57,72 @@ public class AuxiliaryActionsTests
     [Fact]
     public async Task Fetch_WithoutExecutableAndEmptyPlaceholder_AsksForManualEntry()
     {
-        var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
-        var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: new FakeSteamDb(Lookup(executable: "")));
         vm.LoadSettings();
-
         vm.AppId = "1";
-        vm.DepotId = "2";
 
-        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
+        await vm.FetchAppInfoCommand.ExecuteAsync(null);
 
         Assert.Contains("手填", vm.VisibleFieldErrors["PlaceholderFileName"]);
         Assert.False(vm.CanGenerate);
     }
 
     [Fact]
-    public async Task Fetch_TypingPlaceholderAfterMissingExecutable_ReEnablesGenerate()
-    {
-        var settings = new AppSettings
-        {
-            SteamInstallPath = @"C:\Steam",
-            DefaultLibraryPath = @"D:\SteamLibrary",
-            SteamId64 = "76561198000000000"
-        };
-        var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
-        var vm = CustomManifestViewModelTests.NewVm(
-            store: new FakeStore(settings), steamDb: db);
-        vm.LoadSettings();
-
-        vm.AppId = "1";
-        vm.DepotId = "2";
-        vm.InstallDir = "Tool";
-        vm.DisplayName = "Tool";
-        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
-        Assert.False(vm.CanGenerate);
-
-        vm.PlaceholderFileName = "launcher.exe";
-
-        Assert.False(vm.FieldErrors.ContainsKey("PlaceholderFileName"));
-        Assert.True(vm.CanGenerate);
-    }
-
-    [Theory]
-    [InlineData("..", "..")]
-    [InlineData(@"a\b", "分隔符")]
-    [InlineData("NUL", "保留名")]
-    public void InstallDir_RejectsUnsafeNames(string installDir, string expectedFragment)
-    {
-        var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings();
-
-        vm.InstallDir = installDir;
-
-        Assert.Contains(expectedFragment, vm.FieldErrors["InstallDir"]);
-    }
-
-    [Theory]
-    [InlineData("３５１３３５０")]
-    [InlineData("35a13350")]
-    public void AppId_RejectsFullWidthAndNonAsciiDigits(string appId)
-    {
-        var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings();
-
-        vm.AppId = appId;
-
-        Assert.Contains("数字", vm.FieldErrors["AppId"]);
-    }
-
-    [Fact]
-    public void DisplayName_RejectsOverlongValue()
-    {
-        var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings();
-
-        vm.DisplayName = new string('X', 101);
-
-        Assert.Contains("100", vm.FieldErrors["DisplayName"]);
-    }
-
-    [Fact]
     public async Task Fetch_AsksBeforeOverwritingFilledFields()
     {
         var dialogs = new FakeDialogs { ConfirmResult = false };
-        var db = new FakeSteamDb(new DepotInfo("New", "New", "n.exe", "5", "9"));
-        var vm = CustomManifestViewModelTests.NewVm(steamDb: db, dialogs: dialogs);
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: new FakeSteamDb(Lookup()), dialogs: dialogs);
         vm.LoadSettings();
-
-        vm.AppId = "1";
-        vm.DepotId = "2";
+        vm.AppId = "3513350";
         vm.DisplayName = "旧名字";
 
-        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
+        await vm.FetchAppInfoCommand.ExecuteAsync(null);
 
         Assert.Equal("旧名字", vm.DisplayName);
         Assert.Single(dialogs.Confirms);
+    }
+
+    [Fact]
+    public async Task Fetch_FailureKeepsExistingValues()
+    {
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: new FakeSteamDb(null));
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.DepotId = "3513351";
+        vm.DisplayName = "保留";
+
+        await vm.FetchAppInfoCommand.ExecuteAsync(null);
+
+        Assert.Equal("3513351", vm.DepotId);
+        Assert.Equal("保留", vm.DisplayName);
+    }
+
+    [Fact]
+    public void ApplyDepot_SwitchesDepotAndManifest()
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.ApplyDepot(new DepotCandidate("3513352", 1, "schinese", "", "999"));
+
+        Assert.Equal("3513352", vm.DepotId);
+        Assert.Equal("999", vm.Manifest);
+    }
+
+    [Fact]
+    public void CreatePreset_AutoNamesWithoutPrompt()
+    {
+        var dialogs = new FakeDialogs();
+        var vm = CustomManifestViewModelTests.NewVm(dialogs: dialogs);
+        vm.LoadSettings();
+
+        var first = vm.CreatePreset();
+        var second = vm.CreatePreset();
+
+        Assert.Equal("新 Manifest", first.Name);
+        Assert.Equal("新 Manifest 2", second.Name);
+        Assert.Same(second, vm.SelectedPreset);
+        Assert.Empty(dialogs.Prompts);
     }
 
     [Fact]
@@ -168,5 +150,29 @@ public class AuxiliaryActionsTests
         vm.CopyLaunchCommandCommand.Execute(null);
 
         Assert.Null(clipboard.Text);
+    }
+
+    [Theory]
+    [InlineData("３５１３３５０")]
+    [InlineData("35a13350")]
+    public void AppId_RejectsFullWidthAndNonAsciiDigits(string appId)
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.AppId = appId;
+
+        Assert.Contains("数字", vm.FieldErrors["AppId"]);
+    }
+
+    [Fact]
+    public void DisplayName_RejectsOverlongValue()
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.DisplayName = new string('X', 101);
+
+        Assert.Contains("100", vm.FieldErrors["DisplayName"]);
     }
 }

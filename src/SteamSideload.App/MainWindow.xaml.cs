@@ -1,23 +1,62 @@
 using System.Windows;
+using System.Windows.Controls;
 
+using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 using SteamSideload.App.Infrastructure;
+using SteamSideload.App.ViewModels;
 using SteamSideload.App.Views;
 
 namespace SteamSideload.App;
 
+/// <summary>
+/// 外壳：侧栏是 manifest 列表（不是固定页签），设置固定在左下角，版本号在最底部。
+/// 页面实例由 <see cref="CachedPageProvider"/> 复用，切换预设不会重建表单。
+/// </summary>
 public partial class MainWindow : FluentWindow
 {
+    private readonly CustomManifestViewModel _manifestViewModel;
+    private readonly CustomManifestPage _manifestPage;
+    private readonly SettingsPage _settingsPage;
+    private readonly CachedPageProvider _pages;
+
+    private NavigationViewItem? _settingsItem;
+    private readonly Wpf.Ui.NavigationService _navigation;
+    private Type? _currentPageType;
+    private bool _suppressPresetSelection;
+
     public MainWindow(AppServices services)
     {
+        _manifestViewModel = new CustomManifestViewModel(
+            services.Settings, services.Dialogs, services.Files, services.ClipboardService,
+            services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
+            services.Log, services.Clock);
+        _manifestViewModel.LoadSettings();
+
+        _manifestPage = new CustomManifestPage(_manifestViewModel);
+        _settingsPage = new SettingsPage(services);
+        _pages = new CachedPageProvider()
+            .Add(typeof(CustomManifestPage), _manifestPage)
+            .Add(typeof(SettingsPage), _settingsPage);
+
         InitializeComponent();
 
-        Loaded += (_, _) => RootNavigation.Navigate(typeof(CustomManifestPage));
+        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
+        VersionText.Text = $"v{version} · .NET 8";
 
-        // 页面在缺全局配置时会请求跳到设置页（页面本身由 NavigationView 缓存，只触发一次订阅）。
-        CustomManifestPage.NavigateToSettings += () => RootNavigation.Navigate(typeof(SettingsPage));
+        RootNavigation.SetPageProviderService(_pages);
+        _navigation = new Wpf.Ui.NavigationService(_pages);
+        _navigation.SetNavigationControl(RootNavigation);
+        RootNavigation.FooterMenuItems.Add(BuildSettingsItem());
+
+        _manifestViewModel.Presets.CollectionChanged += (_, _) => RebuildSidebar();
+        _manifestViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        CustomManifestPage.NavigateToSettings += () => NavigateTo(typeof(SettingsPage));
+
+        RebuildSidebar();
+        Loaded += (_, _) => NavigateTo(typeof(CustomManifestPage));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -26,5 +65,127 @@ public partial class MainWindow : FluentWindow
 
         // 跟随系统深浅色，并把窗口背景设成 Mica（Win10 自动降级为纯色）。
         SystemThemeWatcher.Watch(this);
+    }
+
+    private NavigationViewItem BuildSettingsItem()
+    {
+        _settingsItem = new NavigationViewItem
+        {
+            Content = "设置",
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 },
+            TargetPageType = typeof(SettingsPage)
+        };
+
+        return _settingsItem;
+    }
+
+    /// <summary>侧栏 = manifest 列表；名字变化或增删都重建，选中态跟随 VM。</summary>
+    private void RebuildSidebar()
+    {
+        _suppressPresetSelection = true;
+
+        RootNavigation.MenuItems.Clear();
+        foreach (var preset in _manifestViewModel.Presets)
+            RootNavigation.MenuItems.Add(BuildManifestItem(preset));
+
+        SetActiveItem(FindItem(_manifestViewModel.SelectedPreset));
+        _suppressPresetSelection = false;
+    }
+
+    private NavigationViewItem BuildManifestItem(PresetItemViewModel preset)
+    {
+        var item = new NavigationViewItem
+        {
+            Content = preset.Name,
+            Tag = preset,
+            Icon = new SymbolIcon { Symbol = SymbolRegular.DocumentText24 }
+        };
+
+        item.Click += (_, _) => SelectPreset(preset);
+        return item;
+    }
+
+    private NavigationViewItem? FindItem(PresetItemViewModel? preset) =>
+        preset == null
+            ? null
+            : RootNavigation.MenuItems.OfType<NavigationViewItem>()
+                .FirstOrDefault(i => ReferenceEquals(i.Tag, preset));
+
+    /// <summary>SelectedItem 没有公开 setter，用 IsActive 控制选中态。</summary>
+    private void SetActiveItem(NavigationViewItem? active)
+    {
+        foreach (var item in RootNavigation.MenuItems.OfType<NavigationViewItem>())
+            item.IsActive = ReferenceEquals(item, active);
+
+        if (_settingsItem != null)
+            _settingsItem.IsActive = ReferenceEquals(_settingsItem, active);
+    }
+
+    private void SelectPreset(PresetItemViewModel preset)
+    {
+        if (_suppressPresetSelection)
+            return;
+
+        if (!_manifestViewModel.TrySwitchPreset(preset))
+        {
+            // 用户取消了「放弃未保存改动」，把侧栏选中态退回当前预设。
+            _suppressPresetSelection = true;
+            SetActiveItem(FindItem(_manifestViewModel.SelectedPreset));
+            _suppressPresetSelection = false;
+            return;
+        }
+
+        NavigateTo(typeof(CustomManifestPage));
+    }
+
+    private void AddManifest_Click(object sender, RoutedEventArgs e)
+    {
+        var preset = _manifestViewModel.CreatePreset();
+        RebuildSidebar();
+        SetActiveItem(FindItem(preset));
+        NavigateTo(typeof(CustomManifestPage));
+    }
+
+    private void NavigateTo(Type pageType)
+    {
+        if (_currentPageType == pageType)
+        {
+            // 同一个页面不重复导航，避免滚动位置与输入焦点被重置。
+            SetActiveItem(pageType == typeof(CustomManifestPage)
+                ? FindItem(_manifestViewModel.SelectedPreset)
+                : _settingsItem);
+            return;
+        }
+
+        _currentPageType = pageType;
+        _navigation.Navigate(pageType);
+        SetActiveItem(pageType == typeof(CustomManifestPage)
+            ? FindItem(_manifestViewModel.SelectedPreset)
+            : _settingsItem);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        // 重命名或删除后，侧栏文字与选中态要跟着变。
+        if (e.PropertyName is nameof(CustomManifestViewModel.SelectedPreset))
+            RebuildSidebar();
+    }
+
+    /// <summary>按类型返回预先创建好的页面实例，保证切页不丢状态。</summary>
+    private sealed class CachedPageProvider : INavigationViewPageProvider
+    {
+        private readonly Dictionary<Type, object> _pages = new();
+
+        public CachedPageProvider Add(Type pageType, object page)
+        {
+            _pages[pageType] = page;
+            return this;
+        }
+
+        public object? GetPage(Type pageType)
+        {
+            var page = _pages.TryGetValue(pageType, out var found) ? found : null;
+            return page;
+        }
     }
 }

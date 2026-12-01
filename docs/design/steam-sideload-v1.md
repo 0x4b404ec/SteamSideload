@@ -374,7 +374,7 @@ Generate()
 
 ## 11. UI
 
-单窗口，`ui:FluentWindow` + `ui:NavigationView`（左侧导航，`自定义 Manifest` / `设置`），跟随系统深浅色（`SystemThemeWatcher`），Win11 使用 Mica 背景。卡片与文字颜色全部取 WPF UI 主题令牌（`DynamicResource`），不写死颜色。`Themes/Typography.xaml` 只定义字号与语义样式。
+单窗口，`ui:FluentWindow` + `ui:NavigationView`，跟随系统深浅色（`SystemThemeWatcher`），Win11 使用 Mica 背景。侧栏不是固定页签：顶部是 manifest 列表（首次启动自动建一个，标题行右侧「+」新建），左下角固定「设置」，最底部显示版本号。页面实例通过 `INavigationViewPageProvider` 复用，切预设不重建表单。卡片与文字颜色全部取 WPF UI 主题令牌（`DynamicResource`），不写死颜色。
 
 实现偏差（2026-12-01，经审查与实测后调整）：自定义页改为左右两栏（左表单、右引导+日志），因为日志放在长表单底部不可用；字段错误分"完整校验"与"仅显示用户碰过的字段"两份，避免空表单满屏红字。
 

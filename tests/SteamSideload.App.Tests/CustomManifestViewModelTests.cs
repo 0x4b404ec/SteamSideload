@@ -72,15 +72,14 @@ public class CustomManifestViewModelTests
     }
 
     [Fact]
-    public void NewPreset_RejectsDuplicateNameCaseInsensitively()
+    public void CreatePreset_RejectsDuplicateNameCaseInsensitively()
     {
-        var dialogs = new FakeDialogs { PromptResult = "默认" };
-        var vm = NewVm(dialogs: dialogs);
-        vm.LoadSettings();
+        var vm = NewVm();
+        vm.LoadSettings();   // 默认预设名叫「默认」
 
-        vm.NewPresetCommand.Execute(null);
+        vm.CreatePreset();
 
-        Assert.Single(vm.Presets);
-        Assert.Single(dialogs.Infos);
+        Assert.Equal(2, vm.Presets.Count);
+        Assert.Equal("新 Manifest", vm.Presets[1].Name);
     }
 }

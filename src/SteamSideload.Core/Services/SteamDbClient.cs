@@ -8,28 +8,33 @@ namespace SteamSideload.Core.Services;
 public interface ISteamDbClient
 {
     /// <summary>
-    /// 查询 App 元信息。失败（网络/HTTP 状态/结构不符/字段缺失）返回 null，不抛异常；
+    /// 只按 AppID 查询：名称、安装目录、默认可执行文件、buildid 与全部 depot 候选。
+    /// 失败（网络/HTTP 状态/结构不符/没有任何可用 depot）返回 null，不抛异常；
     /// 超时由调用方通过 <paramref name="ct"/> 控制。
     /// </summary>
-    Task<DepotInfo?> FetchAsync(string appId, string depotId, CancellationToken ct);
+    Task<AppLookup?> FetchByAppAsync(string appId, CancellationToken ct);
 }
 
 /// <summary>
-/// <c>api.steamcmd.net</c> 客户端：一次请求同时拿到名称、安装目录、默认可执行文件、
-/// BuildID 与 Depot manifest，比只取后两者更能减少手填。
+/// <c>api.steamcmd.net</c> 客户端。用户只需要填 AppID，其余字段由这里推导：
+/// depot 候选按"主内容优先"排序，语言包/其他平台/DLC 排在后面但仍可手选。
 /// </summary>
 public sealed class SteamDbClient : ISteamDbClient
 {
     private const string BaseUrl = "https://api.steamcmd.net/v1/info/";
     private const string UserAgent = "SteamSideload/1.0";
 
+    // Steam 的公共运行库 depot（228980 Steamworks Common Redistributables 及其邻居）。
+    private const int SharedDepotMin = 228980;
+    private const int SharedDepotMax = 228999;
+
     private readonly HttpClient _http;
 
     public SteamDbClient(HttpClient http) => _http = http;
 
-    public async Task<DepotInfo?> FetchAsync(string appId, string depotId, CancellationToken ct)
+    public async Task<AppLookup?> FetchByAppAsync(string appId, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(depotId))
+        if (string.IsNullOrWhiteSpace(appId))
             return null;
 
         try
@@ -51,22 +56,82 @@ public sealed class SteamDbClient : ISteamDbClient
             if (!root.TryGetProperty("data", out var data) || !data.TryGetProperty(appId.Trim(), out var app))
                 return null;
 
-            var name = ReadString(app, "common", "name");
-            var installDir = ReadString(app, "config", "installdir");
-            var executable = ReadLaunchExecutable(app);
-            var buildId = ReadString(app, "depots", "branches", "public", "buildid");
-            var manifest = ReadManifest(app, depotId.Trim());
-
-            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(buildId) && string.IsNullOrEmpty(manifest))
+            var depots = ReadDepots(app);
+            if (depots.Count == 0)
                 return null;
 
-            return new DepotInfo(name, installDir, executable, buildId, manifest);
+            return new AppLookup(
+                ReadString(app, "common", "name"),
+                ReadString(app, "config", "installdir"),
+                ReadLaunchExecutable(app),
+                ReadString(app, "depots", "branches", "public", "buildid"),
+                depots);
         }
         catch
         {
             // 网络异常、超时、非 JSON、结构变化都按"查不到"处理，由界面提示手填。
             return null;
         }
+    }
+
+    /// <summary>
+    /// 读取全部 depot 并按推荐度排序：无语言/平台/DLC 限定的主内容优先，
+    /// 同档内按体积从大到小。共享运行库直接排除。
+    /// </summary>
+    private static List<DepotCandidate> ReadDepots(JsonElement app)
+    {
+        var result = new List<(DepotCandidate Candidate, int Score)>();
+
+        if (!app.TryGetProperty("depots", out var depots) || depots.ValueKind != JsonValueKind.Object)
+            return new List<DepotCandidate>();
+
+        foreach (var entry in depots.EnumerateObject())
+        {
+            if (entry.Name == "branches" || entry.Value.ValueKind != JsonValueKind.Object)
+                continue;
+
+            if (!int.TryParse(entry.Name, out var numeric) || numeric is >= SharedDepotMin and <= SharedDepotMax)
+                continue;
+
+            var manifestGid = ReadManifestGid(entry.Value);
+            if (string.IsNullOrEmpty(manifestGid))
+                continue;
+
+            var language = ReadString(entry.Value, "config", "language");
+            var osList = ReadString(entry.Value, "config", "oslist");
+            var isDlc = entry.Value.TryGetProperty("config", out var config)
+                        && config.TryGetProperty("dlcappid", out _);
+
+            var size = ReadLong(entry.Value, "manifests", "public", "size");
+
+            // 评分只用于排序，不参与"能不能用"的判断：用户随时可以手选后面的候选。
+            var score = 0;
+            if (language.Length == 0) score += 4;
+            if (osList.Length == 0) score += 2;
+            else if (osList.Contains("windows", StringComparison.OrdinalIgnoreCase)) score += 1;
+            if (!isDlc) score += 1;
+
+            result.Add((new DepotCandidate(entry.Name, size, language, osList, manifestGid), score));
+        }
+
+        return result
+            .OrderByDescending(x => x.Score)
+            .ThenByDescending(x => x.Candidate.SizeBytes)
+            .ThenBy(x => x.Candidate.DepotId, StringComparer.Ordinal)
+            .Select(x => x.Candidate)
+            .ToList();
+    }
+
+    private static string ReadManifestGid(JsonElement depot)
+    {
+        if (!depot.TryGetProperty("manifests", out var manifests)
+            || !manifests.TryGetProperty("public", out var publicManifest))
+            return string.Empty;
+
+        // 老格式是纯字符串，新格式是 { "gid": "...", "size": "..." }。
+        return publicManifest.ValueKind == JsonValueKind.String
+            ? publicManifest.GetString() ?? string.Empty
+            : ReadString(publicManifest, "gid");
     }
 
     /// <summary>
@@ -88,20 +153,6 @@ public sealed class SteamDbClient : ISteamDbClient
         return candidates.Count == 0 ? string.Empty : ReadString(candidates[0].Value, "executable");
     }
 
-    private static string ReadManifest(JsonElement app, string depotId)
-    {
-        if (!app.TryGetProperty("depots", out var depots)
-            || !depots.TryGetProperty(depotId, out var depot)
-            || !depot.TryGetProperty("manifests", out var manifests)
-            || !manifests.TryGetProperty("public", out var publicManifest))
-            return string.Empty;
-
-        // 老格式是纯字符串，新格式是 { "gid": "...", "size": "..." }。
-        return publicManifest.ValueKind == JsonValueKind.String
-            ? publicManifest.GetString() ?? string.Empty
-            : ReadString(publicManifest, "gid");
-    }
-
     private static string ReadString(JsonElement element, params string[] path)
     {
         var current = element;
@@ -117,5 +168,11 @@ public sealed class SteamDbClient : ISteamDbClient
             JsonValueKind.Number => current.GetRawText(),
             _ => string.Empty
         };
+    }
+
+    private static long ReadLong(JsonElement element, params string[] path)
+    {
+        var raw = ReadString(element, path);
+        return long.TryParse(raw, out var value) ? value : 0;
     }
 }

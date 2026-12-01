@@ -30,10 +30,13 @@ public class UiSmokeTests
         Assert.NotNull(settings.Content);
         Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(settings.DataContext);
 
-        var manifest = new CustomManifestPage(
+        var manifestVm = new SteamSideload.App.ViewModels.CustomManifestViewModel(
             new SettingsCoordinator(new FakeStore()), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
             new FakeWriter(), new FakeScanner(), new FakeGuard(), new FakeSteamDb(),
             new FakeLogSink(), new ManualTimeProvider());
+        manifestVm.LoadSettings();
+
+        var manifest = new CustomManifestPage(manifestVm);
 
         Assert.NotNull(manifest.Content);
         Assert.Single(manifest.ViewModel.Presets);

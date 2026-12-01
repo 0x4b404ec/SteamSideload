@@ -52,6 +52,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 程序启动无异常 | 通过 | 进程存活 4s+，窗口标题正确 |
 | WPF UI 主题渲染（Mica + NavigationView） | 通过 | 窗口截图：FluentWindow 标题栏、导航选中态、InfoBar 警告条正常 |
 | 设置页渲染 | 部分 | 页面构造冒烟测试通过；UI 自动化无法驱动 NavigationView 选中项，未截图 |
+| 侧栏：manifest 列表 / 加号 / 左下角设置 / 版本号 | 通过 | 截图：顶部「我的游戏 + 加号」、列表含默认与自建项、`设置` 在左下、底部 `v0.1.0 · .NET 8` |
+| AppID 单字段自动带出（DepotID/显示名/BuildID/Manifest） | 单测通过，未点测 | `Fetch_FillsFieldsFromAppIdOnly` 等 6 个用例；真实网络由 `api.steamcmd.net` 在开发期验证过结构 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

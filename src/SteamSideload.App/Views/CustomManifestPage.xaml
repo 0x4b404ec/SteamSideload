@@ -21,8 +21,16 @@
             <!-- 左：表单 -->
             <StackPanel Grid.Column="0" Margin="0,0,20,0">
 
-                <TextBlock Text="自定义 Manifest" Style="{StaticResource SideloadH1}" />
-                <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,16"
+                <Grid Margin="0,0,0,4">
+                    <TextBlock Text="{Binding SelectedPreset.Name}" Style="{StaticResource SideloadH1}"
+                               VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <ui:Button Content="重命名" Padding="12,6" Click="RenamePreset_Click" />
+                        <ui:Button Content="删除" Padding="12,6" Margin="8,0,0,0"
+                                   Appearance="Danger" Click="DeletePreset_Click" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,0,0,16"
                            Text="把非 Steam 渠道安装的国服游戏登记进 Steam 库：生成 ACF 与占位文件，再用启动命令指向真实客户端。" />
 
                 <ui:InfoBar x:Name="GlobalConfigBar"
@@ -36,85 +44,104 @@
                            Click="GoSettings_Click"
                            Visibility="{Binding IsGlobalConfigMissing, Converter={StaticResource BoolVisible}}" />
 
+                <!-- 游戏信息：只填 AppID，其余自动带出 -->
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="预设" Style="{StaticResource SideloadH2}" />
                         <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="PresetBox"
-                                      ItemsSource="{Binding Presets}"
-                                      DisplayMemberPath="Name"
-                                      SelectionChanged="Preset_SelectionChanged" />                            <ui:Button Grid.Column="1" Content="新建" Margin="8,0,0,0" Click="NewPreset_Click" />
-                            <ui:Button Grid.Column="2" Content="另存为" Margin="8,0,0,0" Click="SaveAsPreset_Click" />
-                            <ui:Button Grid.Column="3" Content="重命名" Margin="8,0,0,0" Click="RenamePreset_Click" />
-                            <ui:Button Grid.Column="4" Content="删除" Margin="8,0,0,0" Click="DeletePreset_Click" />
+                            <TextBlock Text="游戏信息" Style="{StaticResource SideloadH2}" VerticalAlignment="Center" />
+                            <ui:Button HorizontalAlignment="Right" Padding="12,6"
+                                       Content="重新获取"
+                                       IsEnabled="{Binding CanFetch}"
+                                       Command="{Binding FetchAppInfoCommand}" />
                         </Grid>
-                    </StackPanel>
-                </Border>
 
-                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="游戏标识" Style="{StaticResource SideloadH2}" />
+                        <TextBlock Text="AppID" FontWeight="Medium" Margin="0,4,0,6"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ui:TextBox x:Name="AppIdBox"
+                                    PlaceholderText="输入 AppID 后自动获取其余信息，例如 3513350"
+                                    Text="{Binding AppId, UpdateSourceTrigger=PropertyChanged}"
+                                    LostFocus="AppId_LostFocus"
+                                    KeyDown="AppId_KeyDown" />
+                        <TextBlock Style="{StaticResource SideloadError}"
+                                   Text="{Binding VisibleFieldErrors[AppId]}"
+                                   Visibility="{Binding VisibleFieldErrors[AppId], Converter={StaticResource NonEmpty}}" />
 
-                        <Grid>
+                        <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="16" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,4,0,0">
-                                <TextBlock Text="AppID" FontWeight="Medium"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox PlaceholderText="3513350"
-                                            Text="{Binding AppId, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Style="{StaticResource SideloadError}"
-                                           Text="{Binding VisibleFieldErrors[AppId]}"
-                                           Visibility="{Binding VisibleFieldErrors[AppId], Converter={StaticResource NonEmpty}}" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,4,0,0">
+                            <StackPanel Grid.Column="0">
                                 <TextBlock Text="DepotID" FontWeight="Medium"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox PlaceholderText="3513351"
+                                <ui:TextBox PlaceholderText="自动填写"
                                             Text="{Binding DepotId, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[DepotId]}"
                                            Visibility="{Binding VisibleFieldErrors[DepotId], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
-
-                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,0,0">
+                            <StackPanel Grid.Column="2">
                                 <TextBlock Text="显示名称" FontWeight="Medium"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox PlaceholderText="Wuthering Waves"
+                                <ui:TextBox PlaceholderText="自动填写"
                                             Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[DisplayName]}"
                                            Visibility="{Binding VisibleFieldErrors[DisplayName], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
+                        </Grid>
 
-                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,12,0,0">
+                        <StackPanel Visibility="{Binding HasDepotCandidates, Converter={StaticResource BoolVisible}}">
+                            <TextBlock Text="Depot 候选（语言包 / 平台 / DLC 也会列出）" FontWeight="Medium" Margin="0,12,0,6"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <ComboBox x:Name="DepotBox"
+                                      ItemsSource="{Binding DepotCandidates}"
+                                      DisplayMemberPath="Display"
+                                      SelectedItem="{Binding SelectedDepotCandidate, Mode=OneWay}"
+                                      SelectionChanged="DepotBox_SelectionChanged" />
+                        </StackPanel>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="BuildID" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox Text="{Binding BuildId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Style="{StaticResource SideloadError}"
+                                           Text="{Binding VisibleFieldErrors[BuildId]}"
+                                           Visibility="{Binding VisibleFieldErrors[BuildId], Converter={StaticResource NonEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Manifest" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox Text="{Binding Manifest, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Style="{StaticResource SideloadError}"
+                                           Text="{Binding VisibleFieldErrors[Manifest]}"
+                                           Visibility="{Binding VisibleFieldErrors[Manifest], Converter={StaticResource NonEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
                                 <TextBlock Text="安装目录名" FontWeight="Medium"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox PlaceholderText="Wuthering Waves"
+                                <ui:TextBox PlaceholderText="自动填写"
                                             Text="{Binding InstallDir, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[InstallDir]}"
                                            Visibility="{Binding VisibleFieldErrors[InstallDir], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
-
-                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,12,0,0">
+                            <StackPanel Grid.Column="2">
                                 <TextBlock Text="语言（ACF UserConfig.language）" FontWeight="Medium"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding Language}">
@@ -128,7 +155,7 @@
                         </Grid>
 
                         <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,12,0,0"
-                                   Text="可在 steamdb.info/app/&lt;AppID&gt;/depots/ 查任意游戏的 AppID / DepotID。" />
+                                   Text="信息来自 api.steamcmd.net；查不到时可直接手填，或到 steamdb.info/app/&lt;AppID&gt;/depots/ 核对。" />
                     </StackPanel>
                 </Border>
 
@@ -187,39 +214,6 @@
 
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="BuildID 与 Manifest" Style="{StaticResource SideloadH2}" />
-                        <ui:Button Content="从 SteamDB 自动获取" Margin="0,0,0,12"
-                                   IsEnabled="{Binding CanFetch}"
-                                   Command="{Binding FetchFromSteamDbCommand}" />
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="BuildID" FontWeight="Medium"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox Text="{Binding BuildId, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Style="{StaticResource SideloadError}"
-                                           Text="{Binding VisibleFieldErrors[BuildId]}"
-                                           Visibility="{Binding VisibleFieldErrors[BuildId], Converter={StaticResource NonEmpty}}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Manifest" FontWeight="Medium"
-                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ui:TextBox Text="{Binding Manifest, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Style="{StaticResource SideloadError}"
-                                           Text="{Binding VisibleFieldErrors[Manifest]}"
-                                           Visibility="{Binding VisibleFieldErrors[Manifest], Converter={StaticResource NonEmpty}}" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
-                    <StackPanel>
                         <TextBlock Text="目标库" Style="{StaticResource SideloadH2}" />
                         <TextBlock Style="{StaticResource SideloadBody}">
                             <Run Text="本预设将写入：" />
@@ -246,9 +240,6 @@
                                HorizontalAlignment="Stretch"
                                IsEnabled="{Binding CanOpenLauncher}"
                                Command="{Binding OpenLauncherCommand}" />
-                    <ui:Button Content="保存当前配置" Padding="16,10" Margin="0,8,0,0"
-                               HorizontalAlignment="Stretch"
-                               Command="{Binding SaveCurrentCommand}" />
                 </StackPanel>
             </StackPanel>
 
@@ -259,7 +250,7 @@
                     <StackPanel>
                         <TextBlock Text="三步完成" Style="{StaticResource SideloadH2}" />
                         <TextBlock Style="{StaticResource SideloadBody}" TextWrapping="Wrap">
-                            <Run Text="① 填参数并「生成配置」" /><LineBreak />
+                            <Run Text="① 填 AppID 后「生成配置」" /><LineBreak />
                             <Run Text="② 点「复制启动命令」" /><LineBreak />
                             <Run Text="③ Steam 库右键游戏 → 属性 → 启动选项 → 粘贴" />
                         </TextBlock>

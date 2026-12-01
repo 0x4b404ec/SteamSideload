@@ -192,36 +192,36 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     // ── 预设增删改 ────────────────────────────────────────────────────────────
 
-    [RelayCommand]
-    private void NewPreset()
+    /// <summary>
+    /// 侧栏「+」：直接新建并选中，自动取不重复的名字（新 Manifest / 新 Manifest 2…）。
+    /// 不再弹输入框打断操作，名字可随时用「重命名」改。
+    /// </summary>
+    public PresetItemViewModel CreatePreset()
     {
-        var name = AskPresetName("新建预设", "");
-        if (name == null)
-            return;
-
+        var name = NextPresetName();
         var preset = new CustomManifestPreset { Name = name };
+
         _settings.Presets.Add(preset);
         Presets.Add(new PresetItemViewModel(preset));
         SelectedPreset = Presets[^1];
         LoadForm(preset);
         PersistSettings();
         LogInfo($"[预设] 新建：{name}");
+        return SelectedPreset;
     }
 
-    [RelayCommand]
-    private void SaveAsPreset()
+    private string NextPresetName()
     {
-        var name = AskPresetName("另存为新预设", "");
-        if (name == null)
-            return;
+        const string baseName = "新 Manifest";
+        if (Presets.All(p => !string.Equals(p.Name, baseName, StringComparison.OrdinalIgnoreCase)))
+            return baseName;
 
-        var preset = FormAsPreset();
-        preset.Name = name;
-        _settings.Presets.Add(preset);
-        Presets.Add(new PresetItemViewModel(preset));
-        SelectedPreset = Presets[^1];
-        PersistSettings();
-        LogInfo($"[预设] 另存为：{name}");
+        for (var i = 2; ; i++)
+        {
+            var candidate = $"{baseName} {i}";
+            if (Presets.All(p => !string.Equals(p.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+                return candidate;
+        }
     }
 
     [RelayCommand]
@@ -412,53 +412,64 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     public bool CanOpenLauncher => !string.IsNullOrWhiteSpace(LauncherExecutablePath);
 
+    /// <summary>depot 候选，界面下拉可手改；按推荐顺序排列（第一个是自动选中项）。</summary>
+    public ObservableCollection<DepotCandidate> DepotCandidates { get; } = new();
+
+    public bool HasDepotCandidates => DepotCandidates.Count > 0;
+
+    /// <summary>最近一次成功查询的 AppID，避免失焦重复请求。</summary>
+    private string _lastFetchedAppId = "";
+
+    /// <summary>当前 AppID 是否需要（重新）拉取：没查过或 AppID 变了。</summary>
+    public bool NeedsAppLookup => !IsFetching
+                                  && !string.IsNullOrWhiteSpace(AppId)
+                                  && IsAsciiDigits(AppId.Trim())
+                                  && AppId.Trim() != _lastFetchedAppId;
+
     /// <summary>
-    /// 从 steamcmd API 拉取名称 / 安装目录 / 占位文件名 / BuildID / Manifest。
-    /// 已填字段会被覆盖，因此有值时先确认；超时 10 秒后按失败处理并提示手填。
+    /// 只按 AppID 查询：自动填 DepotID（主内容）、显示名、BuildID、Manifest，
+    /// 并在空值时补安装目录名与占位文件名。用户手填过的值只在确认后覆盖。
     /// </summary>
     [RelayCommand]
-    private async Task FetchFromSteamDbAsync()
+    private async Task FetchAppInfoAsync()
     {
-        if (string.IsNullOrWhiteSpace(AppId) || string.IsNullOrWhiteSpace(DepotId))
-        {
-            _dialogs.Info("缺少参数", "请先填写 AppID 和 DepotID，再点获取。");
+        var appId = AppId.Trim();
+        if (string.IsNullOrEmpty(appId))
             return;
-        }
 
-        if (!IsDigits(AppId) || !IsDigits(DepotId))
+        if (!IsAsciiDigits(appId))
         {
-            _dialogs.Info("参数格式错误", "AppID 和 DepotID 必须为数字。");
+            _dialogs.Info("AppID 格式错误", "AppID 必须为数字。");
             return;
         }
 
         IsFetching = true;
-        LogInfo($"[SteamDB] 查询 AppID={AppId.Trim()} DepotID={DepotId.Trim()}…");
+        LogInfo($"[SteamDB] 查询 AppID={appId}…");
 
-        DepotInfo? info;
+        AppLookup? lookup;
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            info = await _steamDb.FetchAsync(AppId.Trim(), DepotId.Trim(), timeout.Token);
+            lookup = await _steamDb.FetchByAppAsync(appId, timeout.Token);
         }
         finally
         {
             IsFetching = false;
         }
 
-        if (info == null)
+        if (lookup == null)
         {
-            LogWarn("[SteamDB] 查询失败（网络、超时或该 AppID 无公开数据）");
-            _dialogs.Info("获取失败",
-                $"无法从 SteamDB 获取该 App 的信息。\n\n请确认 AppID/DepotID 正确，或到 https://steamdb.info/app/{AppId.Trim()}/depots/ 手动查询后填写。");
+            LogWarn($"[SteamDB] AppID {appId} 查询失败（网络、超时或无公开数据）");
+            _dialogs.Info("未获取到信息",
+                $"无法从 SteamDB 获取 AppID {appId} 的信息。\n\n请确认 AppID 正确，或到 https://steamdb.info/app/{appId}/depots/ 手动查询后填写。");
             return;
         }
 
         var overwrites = new List<string>();
-        if (!string.IsNullOrWhiteSpace(info.AppName) && !string.IsNullOrWhiteSpace(DisplayName)) overwrites.Add("显示名称");
-        if (!string.IsNullOrWhiteSpace(info.InstallDir) && !string.IsNullOrWhiteSpace(InstallDir)) overwrites.Add("安装目录名");
-        if (!string.IsNullOrWhiteSpace(info.DefaultExecutable) && !string.IsNullOrWhiteSpace(PlaceholderFileName)) overwrites.Add("占位文件名");
-        if (!string.IsNullOrWhiteSpace(info.BuildId) && !string.IsNullOrWhiteSpace(BuildId)) overwrites.Add("BuildID");
-        if (!string.IsNullOrWhiteSpace(info.Manifest) && !string.IsNullOrWhiteSpace(Manifest)) overwrites.Add("Manifest");
+        if (!string.IsNullOrWhiteSpace(lookup.AppName) && !string.IsNullOrWhiteSpace(DisplayName)) overwrites.Add("显示名称");
+        if (!string.IsNullOrWhiteSpace(lookup.PrimaryDepotId) && !string.IsNullOrWhiteSpace(DepotId)) overwrites.Add("DepotID");
+        if (!string.IsNullOrWhiteSpace(lookup.BuildId) && !string.IsNullOrWhiteSpace(BuildId)) overwrites.Add("BuildID");
+        if (!string.IsNullOrWhiteSpace(lookup.PrimaryManifest) && !string.IsNullOrWhiteSpace(Manifest)) overwrites.Add("Manifest");
 
         if (overwrites.Count > 0
             && !_dialogs.Confirm("覆盖已填写的内容？",
@@ -468,14 +479,20 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(info.AppName)) DisplayName = info.AppName;
-        if (!string.IsNullOrWhiteSpace(info.InstallDir)) InstallDir = info.InstallDir;
-        if (!string.IsNullOrWhiteSpace(info.BuildId)) BuildId = info.BuildId;
-        if (!string.IsNullOrWhiteSpace(info.Manifest)) Manifest = info.Manifest;
+        if (!string.IsNullOrWhiteSpace(lookup.AppName)) DisplayName = lookup.AppName;
+        if (!string.IsNullOrWhiteSpace(lookup.InstallDir) && string.IsNullOrWhiteSpace(InstallDir))
+            InstallDir = lookup.InstallDir;
+        if (!string.IsNullOrWhiteSpace(lookup.BuildId)) BuildId = lookup.BuildId;
 
-        if (!string.IsNullOrWhiteSpace(info.DefaultExecutable))
+        DepotCandidates.Clear();
+        foreach (var candidate in lookup.Depots)
+            DepotCandidates.Add(candidate);
+
+        ApplyDepot(lookup.PrimaryDepot);
+
+        if (!string.IsNullOrWhiteSpace(lookup.DefaultExecutable))
         {
-            PlaceholderFileName = info.DefaultExecutable;
+            PlaceholderFileName = lookup.DefaultExecutable;
             _steamDbExecutableMissing = false;
         }
         else
@@ -485,9 +502,28 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             _touchedFields.Add(nameof(PlaceholderFileName));
         }
 
-        LogInfo($"[SteamDB] 已填充：{info.AppName} / {info.InstallDir} / build {info.BuildId} / manifest {info.Manifest}");
+        _lastFetchedAppId = appId;
+        LogInfo($"[SteamDB] 已填充：{lookup.AppName} · depot {lookup.PrimaryDepotId} · build {lookup.BuildId}" +
+                $"（候选 {lookup.Depots.Count} 个）");
         Recalculate();
     }
+
+    /// <summary>用户从候选里换 depot 时调用：同时更新 DepotID 与该 depot 的 Manifest。</summary>
+    public void ApplyDepot(DepotCandidate? candidate)
+    {
+        if (candidate == null)
+            return;
+
+        if (DepotId != candidate.DepotId)
+            DepotId = candidate.DepotId;
+
+        if (!string.IsNullOrWhiteSpace(candidate.ManifestGid) && Manifest != candidate.ManifestGid)
+            Manifest = candidate.ManifestGid;
+    }
+
+    /// <summary>下拉选中项：与当前 DepotID 匹配的候选。</summary>
+    public DepotCandidate? SelectedDepotCandidate =>
+        DepotCandidates.FirstOrDefault(c => c.DepotId == DepotId.Trim());
 
     /// <summary>把 <c>"&lt;真实exe&gt;" &lt;参数&gt; %command%</c> 放进剪贴板。</summary>
     [RelayCommand]
@@ -696,6 +732,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         OnPropertyChanged(nameof(ResolvedLibraryPath));
         OnPropertyChanged(nameof(CanCopyCommand));
         OnPropertyChanged(nameof(CanOpenLauncher));
+        OnPropertyChanged(nameof(NeedsAppLookup));
+        OnPropertyChanged(nameof(SelectedDepotCandidate));
+        OnPropertyChanged(nameof(HasDepotCandidates));
     }
 
     private bool FormEquals(CustomManifestPreset model) =>

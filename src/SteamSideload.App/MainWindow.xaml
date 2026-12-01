@@ -2,9 +2,8 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 xmlns:views="clr-namespace:SteamSideload.App.Views"
                  Title="Steam 侧载助手"
-                 Height="800" Width="1120"
+                 Height="820" Width="1140"
                  MinHeight="640" MinWidth="1080"
                  WindowStartupLocation="CenterScreen"
                  WindowBackdropType="Mica"
@@ -19,23 +18,35 @@
 
         <ui:TitleBar Grid.Row="0" Title="Steam 侧载助手" />
 
-        <!-- NavigationCacheMode=Required：页面实例常驻，切页不丢表单与日志 -->
         <ui:NavigationView x:Name="RootNavigation"
                            Grid.Row="1"
                            PaneDisplayMode="Left"
-                           OpenPaneLength="210"
+                           OpenPaneLength="220"
                            IsPaneToggleVisible="False"
                            IsBackButtonVisible="Collapsed">
-            <ui:NavigationView.MenuItems>
-                <ui:NavigationViewItem Content="自定义 Manifest"
-                                       Icon="{ui:SymbolIcon DocumentText24}"
-                                       TargetPageType="{x:Type views:CustomManifestPage}"
-                                       NavigationCacheMode="Required" />
-                <ui:NavigationViewItem Content="设置"
-                                       Icon="{ui:SymbolIcon Settings24}"
-                                       TargetPageType="{x:Type views:SettingsPage}"
-                                       NavigationCacheMode="Required" />
-            </ui:NavigationView.MenuItems>
+
+            <!-- 顶部：manifest 列表 + 加号 -->
+            <ui:NavigationView.PaneHeader>
+                <Grid Margin="14,10,10,6">
+                    <TextBlock Text="我的游戏" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <ui:Button x:Name="AddManifestButton"
+                               HorizontalAlignment="Right"
+                               Padding="6,4"
+                               ToolTip="新建 Manifest"
+                               Click="AddManifest_Click">
+                        <ui:SymbolIcon Symbol="Add24" FontSize="16" />
+                    </ui:Button>
+                </Grid>
+            </ui:NavigationView.PaneHeader>
+
+            <!-- 底部：版本号（设置项由 code-behind 放进 FooterMenuItems） -->
+            <ui:NavigationView.PaneFooter>
+                <TextBlock x:Name="VersionText"
+                           Margin="16,6,16,12"
+                           FontSize="11"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            </ui:NavigationView.PaneFooter>
         </ui:NavigationView>
     </Grid>
 </ui:FluentWindow>
