@@ -218,20 +218,7 @@
                                    Text="必须等于 Steam appinfo 登记的可执行文件名（如 launcher.exe），不是上面那个真实 exe。" />                    </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="目标库" Style="{StaticResource SideloadH2}" />
-                        <TextBlock Style="{StaticResource SideloadBody}">
-                            <Run Text="本预设将写入：" />
-                            <Run Text="{Binding ResolvedLibraryPath, Mode=OneWay}" FontWeight="SemiBold" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
-                                   Text="留空表示使用设置页的默认库；多个 Steam 库时可在这里单独指定。" />
-                        <ui:TextBox Margin="0,8,0,0"
-                                    PlaceholderText="D:\SteamLibrary"
-                                    Text="{Binding TargetLibraryPath, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                </Border>
+                <!-- 目标库统一在设置页配置，这里不再提供按 manifest 覆盖 -->
 
                 <StackPanel>
                     <ui:Button Content="生成配置" Padding="20,10" HorizontalAlignment="Stretch"

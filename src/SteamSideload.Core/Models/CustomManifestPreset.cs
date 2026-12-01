@@ -31,7 +31,10 @@ public sealed class CustomManifestPreset
 
     public string Language { get; set; } = "schinese";
 
-    /// <summary>本预设专用的目标库；为空表示使用全局默认库。</summary>
+    /// <summary>
+    /// 旧版本的「目标库」覆盖值。界面已移除「目标库」卡片，生成时统一使用设置页的默认库；
+    /// 字段保留仅为兼容既有 settings.json。
+    /// </summary>
     public string TargetLibraryPath { get; set; } = "";
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;

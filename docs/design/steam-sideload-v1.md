@@ -123,7 +123,7 @@ public sealed class CustomManifestPreset
     public string LaunchArguments { get; set; } = "";        // 可选，-krqlv=uhd 之类
     public string PlaceholderFileName { get; set; } = "";    // 相对 common\<安装目录名>
     public string Language { get; set; } = "schinese";
-    public string TargetLibraryPath { get; set; } = "";      // 空 = 用全局默认库
+    public string TargetLibraryPath { get; set; } = "";      // 旧字段：界面已移除，统一用设置的默认库
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.Now;
 }
 ```
@@ -341,7 +341,7 @@ public interface IPresetStore
 ```
 Generate()
  ├─ 1 校验表单（§10）→ 失败：字段红字 + 返回
- ├─ 2 解析目标库（预设 TargetLibraryPath ?? 全局 DefaultLibraryPath）→ 不存在：提示重选
+ ├─ 2 解析目标库（统一用设置页的 DefaultLibraryPath）→ 不存在：提示重选
  ├─ 3 环境检查
  │    ├─ Steam 运行中 → 阻断，提供「我已退出 Steam，继续」
  │    └─ AppID 已在库 → 显示已有名称 + 覆盖确认（默认取消）
@@ -396,7 +396,7 @@ Generate()
 4. 游戏标识卡片：AppID、DepotID、显示名称、安装目录名、语言（下拉：`schinese / tchinese / english / japanese / koreana`，默认 `schinese`）
 5. 可执行文件卡片：真实 exe（浏览/清除）、启动参数、Steam 占位文件名
 6. BuildID / Manifest 卡片：获取按钮 + 两个输入框
-7. 目标库：只读显示"本预设将写入：`D:\SteamLibrary`"，带"改用其他库"链接
+7. 目标库：统一使用设置页的路径（旧版本的按 manifest 覆盖值会在打开时清空）
 8. 操作区：生成配置（主按钮）/ 复制启动命令 / 写入 Steam 启动选项
 9. 日志卡片：等宽字体、自动滚到底、清空按钮
 

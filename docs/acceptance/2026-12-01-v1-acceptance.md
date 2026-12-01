@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 121 | 全绿 |
-| `SteamSideload.App.Tests` | 63 | 全绿 |
-| 合计 | 184 | 全绿 |
+| `SteamSideload.App.Tests` | 65 | 全绿 |
+| 合计 | 186 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -74,6 +74,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 写入 Steam 启动选项 | 单测通过，未在真实 localconfig 上执行 | 11 个 Core 用例（替换/插入/新建块/转义/括号平衡/缺 apps 报错/账号换算与匹配）+ 4 个 App 用例（成功写入、Steam 运行中取消、账号找不到、SteamID 自动校正） |
 | SteamID64 自动校正 | 单测通过 | `Detect_AutoCorrectsSteamIdFromLocalAccount`；换算基数已按实测校正：`SteamID64 = 76561197960265728 + AccountID`，即 76561198100031326 ↔ userdata\139765598 |
 | 切换标签不串数据 | 单测通过 | `RefreshForPreset_DoesNotFlagUpdateForPresetWithoutStoredBuild`、`RefreshForPreset_ClearsPendingLeftFromPreviousPreset`、`RefreshForPreset_DiscardsResultWhenPresetChangedDuringCheck`（核对中切走标签会丢弃结果，不写 LastFetchedAt） |
+| 目标库统一走设置 | 单测通过 | `TargetLibraryPolicyTests`：旧预设的目标库值在打开时被清空、`ResolvedLibraryPath` 等于设置里的路径、且不会因此被判定为"未保存改动" |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

@@ -36,6 +36,9 @@ public sealed partial class CustomManifestViewModel
         }
     }
 
+    /// <summary>当前预设里存的目标库（可能来自旧版本配置）。</summary>
+    private string? SettingsPresetTargetLibrary() => SelectedPreset?.Model.TargetLibraryPath;
+
     /// <summary>后台刷新头图；切换 manifest、更新数据后调用。</summary>
     internal void RefreshHeaderImage() => _ = RefreshHeaderImageAsync();
 
@@ -45,6 +48,18 @@ public sealed partial class CustomManifestViewModel
     /// </summary>
     internal async Task RefreshForPresetAsync()
     {
+        // 目标库统一走设置页：清掉旧配置里按 manifest 覆盖的值，避免生成时写到别的库。
+        var legacyTarget = SelectedPreset?.Model.TargetLibraryPath ?? "";
+        if (legacyTarget.Length > 0 || !string.IsNullOrEmpty(TargetLibraryPath))
+        {
+            // 先改模型再改表单，最后重算脏状态，避免中间态被当成"未保存改动"。
+            if (SelectedPreset != null)
+                SelectedPreset.Model.TargetLibraryPath = "";
+
+            TargetLibraryPath = "";
+            Recalculate();
+        }
+
         var appIdAtStart = AppId.Trim();
         var hadStoredBuild = !string.IsNullOrWhiteSpace(BuildId);
         var hadStoredManifest = !string.IsNullOrWhiteSpace(Manifest);

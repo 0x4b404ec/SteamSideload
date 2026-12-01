@@ -18,7 +18,7 @@
 - **更新会同步 ACF**：如果该 AppID 的 ACF 已生成，更新数据后自动重写（带备份），`TargetBuildID` / `BytesToDownload` 与服务器对齐
 - **侧栏即 manifest 列表**：每个 manifest 是侧栏一项，首次启动自动建一个；「+」一键新建，名字自动编号
 - **设置固定在左下角**，底部显示版本号
-- **多预设**：重命名 / 删除，切换时提示未保存改动；每条预设可单独指定目标 Steam 库
+- **多预设**：重命名 / 删除，切换时提示未保存改动
 - **安全生成**：Steam 运行中阻断、AppID 冲突检测、覆盖前自动备份（保留最近 5 份）、生成前预览写入清单
 - **复制启动命令**：`"<真实exe>" <参数> %command%` 一键进剪贴板
 - **直接写入 Steam 启动选项**：点一下就把同一段命令写进 `localconfig.vdf`，不用再去 Steam 属性页粘贴（需先完全退出 Steam；写前备份、写后回读校验、失败自动还原）
@@ -79,7 +79,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ```powershell
 dotnet build                    # 编译
-dotnet test                     # 184 个单测
+dotnet test                     # 186 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 
 # 重新生成图标（改完 tools\IconBuilder\Program.cs 后执行）
