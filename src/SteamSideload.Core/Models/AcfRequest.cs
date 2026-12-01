@@ -1,6 +1,16 @@
 namespace SteamSideload.Core.Models;
 
 /// <summary>
-/// ACF 生成所需的全部参数。字段在 Task 2 中补齐。
+/// 生成 <c>appmanifest_&lt;AppID&gt;.acf</c> 所需的全部参数。
+/// 字段与 ACF 模板一一对应；<see cref="Language"/> 为空时按 <c>schinese</c> 处理。
 /// </summary>
-public sealed record AcfRequest;
+public sealed record AcfRequest(
+    string AppId,
+    string DepotId,
+    string DisplayName,
+    string InstallDir,
+    string BuildId,
+    string Manifest,
+    string Language,
+    string SteamExePath,
+    string LastOwner);
