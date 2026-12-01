@@ -85,7 +85,7 @@ README.md
 
 ---
 
-### Task 1: 解决方案骨架与测试基线
+### Task 1: 解决方案骨架与测试基线 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -144,7 +144,7 @@ git add . && git commit -m "chore: scaffold solution with core, wpf app and test
 
 ---
 
-### Task 2: ACF 文本生成
+### Task 2: ACF 文本生成 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -242,7 +242,7 @@ git add -A && git commit -m "feat(core): build acf content from request"
 
 ---
 
-### Task 3: 占位文件名校验
+### Task 3: 占位文件名校验 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -307,7 +307,7 @@ git add -A && git commit -m "feat(core): validate placeholder exe names includin
 
 ---
 
-### Task 4: 占位文件创建
+### Task 4: 占位文件创建 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -398,7 +398,7 @@ git add -A && git commit -m "feat(core): create game dir and placeholder exe wit
 
 ---
 
-### Task 5: ACF 写入与备份（含真机验证关口）
+### Task 5: ACF 写入与备份（含真机验证关口） ⚠️ 真机验证待执行
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -532,7 +532,7 @@ git add -A && git commit -m "feat(core): write app manifest with backup retentio
 
 ---
 
-### Task 6: 启动命令拼接
+### Task 6: 启动命令拼接 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -596,7 +596,7 @@ git add -A && git commit -m "feat(core): build steam launch command with argumen
 
 ---
 
-### Task 7: Steam 环境探测
+### Task 7: Steam 环境探测 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -678,7 +678,7 @@ git add -A && git commit -m "feat(core): detect steam install and library paths"
 
 ---
 
-### Task 8: 库内 AppID 扫描
+### Task 8: 库内 AppID 扫描 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -761,7 +761,7 @@ git add -A && git commit -m "feat(core): scan installed app manifests with corru
 
 ---
 
-### Task 9: Steam 运行检测
+### Task 9: Steam 运行检测 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -818,7 +818,7 @@ git add -A && git commit -m "feat(core): detect running steam process"
 
 ---
 
-### Task 10: 预设持久化
+### Task 10: 预设持久化 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -926,7 +926,7 @@ git add -A && git commit -m "feat(core): persist presets with atomic write and c
 
 ---
 
-### Task 11: SteamDB 客户端
+### Task 11: SteamDB 客户端 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
@@ -1023,7 +1023,7 @@ git add -A && git commit -m "feat(core): fetch app info from steamcmd api"
 
 ---
 
-### Task 12: 日志落盘
+### Task 12: 日志落盘 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`
 
