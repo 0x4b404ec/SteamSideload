@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using SteamSideload.App.Infrastructure;
+using SteamSideload.Core.Models;
 using SteamSideload.Core.Services;
 
 namespace SteamSideload.App.ViewModels;
@@ -85,8 +86,40 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(DefaultLibraryPath) && LibraryCandidates.Count > 0)
             DefaultLibraryPath = LibraryCandidates[0];
 
+        AutoCorrectSteamId(environment);
+
         if (environment.Libraries.Count == 0)
             _dialogs.Info("未找到 Steam 库", "没有探测到 Steam 安装目录或库。请手动填写路径，或确认 Steam 已安装。");
+    }
+
+    /// <summary>
+    /// 用本机 userdata 里的账号校正 SteamID64：只有一个账号时直接填，
+    /// 多个账号时只在当前值对不上时提示（不猜是哪一个）。
+    /// </summary>
+    private void AutoCorrectSteamId(SteamEnvironment environment)
+    {
+        var accounts = SteamUserData.FindAccounts(environment.SteamInstallPath);
+        if (accounts.Count == 0)
+            return;
+
+        if (accounts.Count == 1)
+        {
+            var expected = accounts[0].SteamId64;
+            if (!string.Equals(SteamId64.Trim(), expected, StringComparison.Ordinal))
+            {
+                SteamId64 = expected;
+                _dialogs.Info("已校正 SteamID64", $"检测到本机账号 {expected}，已自动填入。");
+            }
+
+            return;
+        }
+
+        if (accounts.All(a => !string.Equals(a.SteamId64, SteamId64.Trim(), StringComparison.Ordinal)))
+        {
+            _dialogs.Info("检测到多个 Steam 账号",
+                "本机有多个账号，请按需选择其一填入：\n" +
+                string.Join("\n", accounts.Select(a => $"• {a.SteamId64}")));
+        }
     }
 
     [RelayCommand]

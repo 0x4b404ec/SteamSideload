@@ -21,6 +21,7 @@
 - **多预设**：重命名 / 删除，切换时提示未保存改动；每条预设可单独指定目标 Steam 库
 - **安全生成**：Steam 运行中阻断、AppID 冲突检测、覆盖前自动备份（保留最近 5 份）、生成前预览写入清单
 - **复制启动命令**：`"<真实exe>" <参数> %command%` 一键进剪贴板
+- **直接写入 Steam 启动选项**：点一下就把同一段命令写进 `localconfig.vdf`，不用再去 Steam 属性页粘贴（需先完全退出 Steam；写前备份、写后回读校验、失败自动还原）
 - **打开游戏启动器**：国服客户端通常要先跑启动器更新
 - **错误提示与日志**：出错时右下角出现红色错误图标（带条数），点开查看本次会话完整日志；日志同时按天落盘
 
@@ -79,7 +80,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ```powershell
 dotnet build                    # 编译
-dotnet test                     # 164 个单测
+dotnet test                     # 180 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 
 # 重新生成图标（改完 tools\IconBuilder\Program.cs 后执行）

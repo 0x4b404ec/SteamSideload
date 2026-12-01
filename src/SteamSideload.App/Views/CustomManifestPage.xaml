@@ -262,6 +262,11 @@
                                HorizontalAlignment="Stretch"
                                IsEnabled="{Binding CanOpenLauncher}"
                                Command="{Binding OpenLauncherCommand}" />
+                    <ui:Button Content="写入 Steam 启动选项" Padding="16,10" Margin="0,8,0,0"
+                               HorizontalAlignment="Stretch"
+                               ToolTip="直接写进 Steam 的 localconfig.vdf，免去手动粘贴；需要先完全退出 Steam"
+                               IsEnabled="{Binding CanCopyCommand}"
+                               Command="{Binding WriteLaunchOptionsCommand}" />
                 </StackPanel>
 
                 <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,12,0,0"
