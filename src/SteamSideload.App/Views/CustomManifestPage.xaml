@@ -14,8 +14,8 @@
 
     <!-- 外层 NavigationView 已经提供滚动容器：页面里再套 ScrollViewer 会拿到无限高度，滚不动 -->
     <Grid Margin="24,16,24,24">
-            <!-- 单列布局：表单铺满可用宽度（上限 960，避免超宽屏拉成一条） -->
-            <StackPanel MaxWidth="960" HorizontalAlignment="Left">
+            <!-- 单列布局：表单铺满可用宽度（不设 MaxWidth，避免右侧留白） -->
+            <StackPanel>
 
                 <!-- 商店头图（SteamDB header_image）：宽度撑满，高度按图片比例缩放 -->
                 <Border CornerRadius="8" Margin="0,0,0,16" ClipToBounds="True"

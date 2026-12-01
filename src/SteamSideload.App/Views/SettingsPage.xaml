@@ -6,7 +6,7 @@
       Background="Transparent">
 
     <!-- 外层 NavigationView 已提供滚动容器：页面内再套 ScrollViewer 会拿到无限高度，滚不动 -->
-    <StackPanel Margin="28,20,28,28" MaxWidth="860" HorizontalAlignment="Left">
+    <StackPanel Margin="28,20,28,28">
 
             <TextBlock Text="设置" Style="{StaticResource SideloadH1}" />
             <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,4"

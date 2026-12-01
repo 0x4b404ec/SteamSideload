@@ -24,6 +24,9 @@ public partial class CustomManifestPage : Page
         // 每次打开/切换 manifest 都后台核对一次 SteamDB；只提示，不改表单。
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Unloaded += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        Loaded += (_, _) => Dispatcher.BeginInvoke(
+            System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new Action(ScrollToTop));
         _ = _viewModel.RefreshForPresetAsync();
     }
 
@@ -34,6 +37,7 @@ public partial class CustomManifestPage : Page
         if (e.PropertyName is nameof(CustomManifestViewModel.SelectedPreset))
         {
             _ = _viewModel.RefreshForPresetAsync();
+            ScrollToTop();
         }
         else if (e.PropertyName is nameof(CustomManifestViewModel.LastFetchedAt))
         {
@@ -43,6 +47,25 @@ public partial class CustomManifestPage : Page
     }
 
     private void GoSettings_Click(object sender, RoutedEventArgs e) => NavigateToSettings?.Invoke();
+
+    /// <summary>
+    /// 外层 NavigationView 提供滚动容器；切换 manifest 或首次显示时回到顶部，
+    /// 避免上次的滚动位置 / 焦点自动滚动让头图只露出半截。
+    /// </summary>
+    private void ScrollToTop()
+    {
+        System.Windows.DependencyObject? node = this;
+        while (node != null)
+        {
+            if (node is ScrollViewer viewer)
+            {
+                viewer.ScrollToTop();
+                return;
+            }
+
+            node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+        }
+    }
 
     // AppID 是唯一入口：失焦或回车即自动拉取，已查过的同一 AppID 不重复请求。
     private void AppId_LostFocus(object sender, RoutedEventArgs e) => TryLookup();
