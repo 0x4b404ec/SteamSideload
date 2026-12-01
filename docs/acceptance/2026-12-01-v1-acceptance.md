@@ -14,9 +14,9 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 101 | 全绿 |
-| `SteamSideload.App.Tests` | 52 | 全绿 |
-| 合计 | 153 | 全绿 |
+| `SteamSideload.Core.Tests` | 109 | 全绿 |
+| `SteamSideload.App.Tests` | 55 | 全绿 |
+| 合计 | 164 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -68,6 +68,9 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 单列布局（右栏引导/日志已移除） | 通过 | 截图：表单铺满宽度，「三步完成」与「运行日志」卡片不再显示 |
 | 错误时右下角图标提示 | 通过 | 故意写坏 `settings.json` 启动：右下角出现红色 bug 图标 + 计数 1（截图）；无错误时为隐藏 |
 | 点击图标打开日志窗口 | 未点测 | 日志窗口构造已由 UI 冒烟测试覆盖；本机自动化被安全策略拦截（合成鼠标事件被拒、UIA Invoke 对 Wpf.Ui 按钮无效），需人工点一下确认 |
+| 单实例 | 通过 | 实跑：第二个进程 3 秒内退出，进程数保持 1；另有 `SingleInstanceGuardTests` 覆盖互斥量与激活通知 |
+| 错误图标移到侧栏底部 | 通过 | 截图：红色「bug 1」位于「设置」上方、版本号之上 |
+| 顶部商店头图横幅 | 通过（布局）/ 受限（取图） | 截图确认 150px 横幅、圆角、位于内容顶部；本机访问 `store_item_assets` 当前 5xx，已加 2 次重试且不永久失败，恢复后自动出现 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

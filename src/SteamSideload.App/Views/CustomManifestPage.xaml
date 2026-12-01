@@ -9,12 +9,20 @@
     <Page.Resources>
         <inf:NonEmptyStringToVisibilityConverter x:Key="NonEmpty" />
         <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
+        <inf:PathToImageSourceConverter x:Key="PathToImage" />
     </Page.Resources>
 
     <!-- 外层 NavigationView 已经提供滚动容器：页面里再套 ScrollViewer 会拿到无限高度，滚不动 -->
     <Grid Margin="24,16,24,24">
             <!-- 单列布局：表单铺满可用宽度（上限 960，避免超宽屏拉成一条） -->
             <StackPanel MaxWidth="960" HorizontalAlignment="Left">
+
+                <!-- 商店头图（SteamDB header_image）：没有就整块隐藏 -->
+                <Border CornerRadius="8" Height="150" Margin="0,0,0,16" ClipToBounds="True"
+                        Visibility="{Binding HeaderImagePath, Converter={StaticResource NonEmpty}}">
+                    <Image Source="{Binding HeaderImagePath, Converter={StaticResource PathToImage}}"
+                           Stretch="UniformToFill" />
+                </Border>
 
                 <Grid Margin="0,0,0,4">
                     <TextBlock Text="{Binding SelectedPreset.Name}" Style="{StaticResource SideloadH1}"

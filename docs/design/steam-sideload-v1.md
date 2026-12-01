@@ -153,6 +153,9 @@ public sealed class AppSettings
 - 游戏图标：`<程序目录>\config\icons\{appId}-{clienticon 前 8 位}.jpg`，来自
   `https://shared.fastly.steamstatic.com/community_assets/images/apps/{appid}/{clienticon}.jpg`；
   文件名带哈希，Steam 换图会自动下新文件；取不到时回退默认图标，同一 AppID 不重复重试
+- 商店头图：`<程序目录>\config\images\{appId}-{header_image 哈希前 8 位}{扩展名}`，来自
+  `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appid}/{header_image[语言]}`
+  （`header_image` 的键是语言，按 manifest 的 `Language` 取，缺省回落到 english）；CDN 5xx 会重试 2 次，且不记永久失败
 - 旧位置迁移：首次启动时若新位置没有配置且 `%LOCALAPPDATA%\SteamSideload\settings.json` 存在，复制一份过去（旧文件保留）
 - 写入方式：先写 `settings.json.tmp` → `File.Replace`（带 `.bak`），避免半截文件
 - 写入失败（目录只读/无权限）：抛出带"请把程序放到可写目录"的 `IOException`，界面弹可操作提示，不静默失败
@@ -384,7 +387,9 @@ Generate()
 
 实现偏差（2026-12-01，经审查与实测后调整）：自定义页改为左右两栏（左表单、右引导+日志），因为日志放在长表单底部不可用；字段错误分"完整校验"与"仅显示用户碰过的字段"两份，避免空表单满屏红字。
 
-再次调整（同日，用户要求）：去掉右栏的「三步完成」与「运行日志」卡片，表单改为单列（上限 960px）。日志改为**错误驱动**：本次会话出现 ERROR 时右下角浮动显示红色 bug 图标 + 错误条数，点击弹出非模态日志窗口（可清空，清空同时把错误计数归零）；无错误时不显示任何日志入口。「复制命令后还需粘贴到启动选项」的提示保留为操作区下方一行小字。
+再次调整（同日，用户要求）：去掉右栏的「三步完成」与「运行日志」卡片，表单改为单列（上限 960px）。日志改为**错误驱动**：本次会话出现 ERROR 时在侧栏底部（设置上方）显示红色 bug 图标 + 错误条数，点击弹出非模态日志窗口（可清空，清空同时把错误计数归零）；无错误时不显示任何日志入口。「复制命令后还需粘贴到启动选项」的提示保留为操作区下方一行小字。
+
+再有调整（同日）：内容顶部加**商店头图横幅**（150px 高、圆角、`UniformToFill`，按 manifest 语言取 `header_image`）；程序改为**单实例**，重复启动会把已运行窗口拉到前台后退出。
 
 ### 11.1 自定义页（自上而下）
 

@@ -11,12 +11,25 @@ public partial class App : Application
 {
     public static AppServices Services { get; private set; } = null!;
 
+    private SingleInstanceGuard? _instanceGuard;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        // 单实例：已有进程在跑就把它拉到前台，然后自己退出。
+        _instanceGuard = new SingleInstanceGuard();
+        if (!_instanceGuard.IsFirstInstance)
+        {
+            _instanceGuard.SignalExistingInstance();
+            Shutdown();
+            return;
+        }
+
         var log = new LogSink();
         Services = new AppServices(log);
+
+        _instanceGuard.ActivationRequested += () => Dispatcher.Invoke(BringMainWindowToFront);
 
         // 兜底：任何未处理异常都要留痕，并且只弹一次提示，避免异常连环弹窗。
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -50,5 +63,25 @@ public partial class App : Application
             MessageBoxImage.Error);
 
         e.Handled = true;
+    }
+
+    /// <summary>第二个实例启动时把已有窗口拉到前台（最小化则还原）。</summary>
+    private void BringMainWindowToFront()
+    {
+        if (MainWindow == null)
+            return;
+
+        if (MainWindow.WindowState == WindowState.Minimized)
+            MainWindow.WindowState = WindowState.Normal;
+
+        MainWindow.Activate();
+        MainWindow.Topmost = true;
+        MainWindow.Topmost = false;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _instanceGuard?.Dispose();
+        base.OnExit(e);
     }
 }

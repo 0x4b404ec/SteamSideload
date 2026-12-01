@@ -1,0 +1,48 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace SteamSideload.App.ViewModels;
+
+/// <summary>
+/// 头图相关逻辑单独放一个 partial 文件：主文件聚焦表单与生成流程。
+/// </summary>
+public sealed partial class CustomManifestViewModel
+{
+    /// <summary>商店头图本地路径；为空时界面不显示横幅。</summary>
+    [ObservableProperty] private string? _headerImagePath;
+
+    /// <summary>
+    /// 取当前 AppID + 语言的商店头图：优先用已有本地文件，没有才下载。
+    /// 没有缓存数据、没有头图、下载失败都返回 null。
+    /// </summary>
+    internal async Task<string?> GetHeaderImagePathAsync()
+    {
+        var app = AppId.Trim();
+        if (app.Length == 0)
+            return null;
+
+        var lookup = _cache.TryGet(app)?.Lookup;
+        var relative = lookup?.HeaderImageFor(Language) ?? "";
+        if (relative.Length == 0)
+            return null;
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            return await _icons.EnsureHeaderAsync(app, relative, timeout.Token);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>后台刷新头图；切换 manifest、更新数据后调用。</summary>
+    internal void RefreshHeaderImage() => _ = RefreshHeaderImageAsync();
+
+    private async Task RefreshHeaderImageAsync()
+    {
+        // 先清空：换到没有头图的 manifest 时横幅要立即消失，而不是挂着上一个游戏的图。
+        HeaderImagePath = null;
+        HeaderImagePath = await GetHeaderImagePathAsync();
+    }
+}

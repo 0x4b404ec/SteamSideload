@@ -89,8 +89,10 @@ public sealed class FakeGameIconCache : IGameIconCache
     private readonly Dictionary<string, string> _local = new();
 
     public string? NextPath { get; set; }
+    public string? NextHeaderPath { get; set; }
     public string? LastAppId { get; private set; }
     public string? LastHash { get; private set; }
+    public string? LastHeaderRelativePath { get; private set; }
     public int EnsureCount { get; private set; }
 
     public string? TryGetLocal(string appId, string iconHash) =>
@@ -106,6 +108,13 @@ public sealed class FakeGameIconCache : IGameIconCache
             _local[$"{appId}:{iconHash}"] = NextPath;
 
         return Task.FromResult(NextPath);
+    }
+
+    public Task<string?> EnsureHeaderAsync(string appId, string relativePath, CancellationToken ct)
+    {
+        LastAppId = appId;
+        LastHeaderRelativePath = relativePath;
+        return Task.FromResult(NextHeaderPath);
     }
 }
 

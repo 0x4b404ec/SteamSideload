@@ -39,34 +39,33 @@
                 </Grid>
             </ui:NavigationView.PaneHeader>
 
-            <!-- 底部：版本号（设置项由 code-behind 放进 FooterMenuItems） -->
+            <!-- 底部：错误入口（有错才显示）+ 版本号 -->
             <ui:NavigationView.PaneFooter>
-                <TextBlock x:Name="VersionText"
-                           Margin="16,6,16,12"
-                           FontSize="11"
-                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                <StackPanel Margin="8,0,8,10">
+                    <ui:Button x:Name="ErrorButton"
+                               HorizontalAlignment="Left"
+                               Margin="6,0,0,6"
+                               Padding="10,5"
+                               Visibility="Collapsed"
+                               ToolTip="有错误发生，点击查看运行日志"
+                               Click="ShowLog_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Bug24" FontSize="14"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                            <TextBlock x:Name="ErrorCountText"
+                                       Margin="6,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </StackPanel>
+                    </ui:Button>
+
+                    <TextBlock x:Name="VersionText"
+                               Margin="8,0,0,0"
+                               FontSize="11"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
             </ui:NavigationView.PaneFooter>
         </ui:NavigationView>
-
-        <!-- 右下角错误提示：只在本次会话出现 ERROR 时显示，点开查看完整日志 -->
-        <ui:Button x:Name="ErrorButton"
-                   Grid.Row="1"
-                   Panel.ZIndex="10"
-                   HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                   Margin="0,0,24,24"
-                   Padding="10,6"
-                   Visibility="Collapsed"
-                   ToolTip="有错误发生，点击查看运行日志"
-                   Click="ShowLog_Click">
-            <StackPanel Orientation="Horizontal">
-                <ui:SymbolIcon Symbol="Bug24" FontSize="16"
-                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
-                <TextBlock x:Name="ErrorCountText"
-                           Margin="6,0,0,0"
-                           VerticalAlignment="Center"
-                           FontSize="12"
-                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
-            </StackPanel>
-        </ui:Button>
     </Grid>
 </ui:FluentWindow>

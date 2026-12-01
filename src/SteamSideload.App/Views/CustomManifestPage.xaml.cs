@@ -24,15 +24,28 @@ public partial class CustomManifestPage : Page
         // 每次打开/切换 manifest 都后台核对一次 SteamDB；只提示，不改表单。
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Unloaded += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        _ = _viewModel.CheckForUpdatesAsync();
+        _ = RefreshForCurrentPresetAsync();
     }
 
     public CustomManifestViewModel ViewModel => _viewModel;
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CustomManifestViewModel.SelectedPreset))
-            _ = _viewModel.CheckForUpdatesAsync();
+        if (e.PropertyName is nameof(CustomManifestViewModel.SelectedPreset))
+        {
+            _ = RefreshForCurrentPresetAsync();
+        }
+        else if (e.PropertyName is nameof(CustomManifestViewModel.LastFetchedAt))
+        {
+            // 「更新」或自动核对写入新数据后，头图可能变了。
+            _viewModel.RefreshHeaderImage();
+        }
+    }
+
+    private async Task RefreshForCurrentPresetAsync()
+    {
+        _viewModel.RefreshHeaderImage();
+        await _viewModel.CheckForUpdatesAsync();
     }
 
     private void GoSettings_Click(object sender, RoutedEventArgs e) => NavigateToSettings?.Invoke();

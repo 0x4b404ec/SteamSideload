@@ -54,8 +54,27 @@ public sealed record AppLookup(
     string DefaultExecutable,
     string BuildId,
     IReadOnlyList<DepotCandidate> Depots,
-    string ClientIconHash = "")
+    string ClientIconHash = "",
+    IReadOnlyDictionary<string, string>? HeaderImages = null)
 {
+    /// <summary>
+    /// 按语言取商店头图相对路径（形如 <c>{hash}/header_schinese.jpg</c>）。
+    /// 优先请求的语言，其次英文，再退到任意一个。
+    /// </summary>
+    public string HeaderImageFor(string? language)
+    {
+        if (HeaderImages == null || HeaderImages.Count == 0)
+            return "";
+
+        var lang = (language ?? "").Trim();
+        if (lang.Length > 0 && HeaderImages.TryGetValue(lang, out var exact))
+            return exact;
+
+        if (HeaderImages.TryGetValue("english", out var english))
+            return english;
+
+        return HeaderImages.Values.FirstOrDefault() ?? "";
+    }
     /// <summary>自动选中的 depot；没有候选时为 null。</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public DepotCandidate? PrimaryDepot => Depots.Count > 0 ? Depots[0] : null;

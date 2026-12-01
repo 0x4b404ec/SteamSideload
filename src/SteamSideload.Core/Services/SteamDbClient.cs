@@ -66,7 +66,8 @@ public sealed class SteamDbClient : ISteamDbClient
                 ReadLaunchExecutable(app),
                 ReadString(app, "depots", "branches", "public", "buildid"),
                 depots,
-                ReadString(app, "common", "clienticon"));
+                ReadString(app, "common", "clienticon"),
+                ReadStringMap(app, "common", "header_image"));
         }
         catch
         {
@@ -176,5 +177,29 @@ public sealed class SteamDbClient : ISteamDbClient
     {
         var raw = ReadString(element, path);
         return long.TryParse(raw, out var value) ? value : 0;
+    }
+
+    /// <summary>读取 <c>{语言: 相对路径}</c> 形式的映射（如 header_image）。</summary>
+    private static Dictionary<string, string> ReadStringMap(JsonElement element, params string[] path)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        var current = element;
+        foreach (var key in path)
+        {
+            if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(key, out current))
+                return result;
+        }
+
+        if (current.ValueKind != JsonValueKind.Object)
+            return result;
+
+        foreach (var entry in current.EnumerateObject())
+        {
+            if (entry.Value.ValueKind == JsonValueKind.String && entry.Value.GetString() is { Length: > 0 } value)
+                result[entry.Name] = value;
+        }
+
+        return result;
     }
 }
