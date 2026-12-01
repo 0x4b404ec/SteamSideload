@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="..\..\assets\app-titlebar.png" Link="Assets\app-titlebar.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SteamSideload.Core\SteamSideload.Core.csproj" />
   </ItemGroup>
 

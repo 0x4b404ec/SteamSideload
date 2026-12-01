@@ -4,26 +4,6 @@
 
 原理是生成 `steamapps\appmanifest_<AppID>.acf` 和一个占位可执行文件，再用 Steam 的「启动选项」把启动目标替换成你本机的真实客户端。工具只读写本机 Steam 数据文件，不分发游戏内容、不修改游戏本体、不绕过 DRM。
 
-- 状态：v0.1.0（可自用/内测）；ACF 模板的真机验证项见 `docs/acceptance/2026-12-01-v1-acceptance.md`
-- 设计与计划：`docs/design/steam-sideload-v1.md`、`docs/plans/2026-12-01-steam-sideload-v1.md`
-
-## 用它能做什么
-
-- **只用填 AppID**：输入 AppID 后自动带出 DepotID（主内容 depot，可换候选）、显示名、BuildID、Manifest，并补全安装目录名与占位文件名
-- **SteamDB 数据本地缓存**：抓到的数据存到 `config\steamdb-cache.json`，断网也能用；「更新」按钮强制重新抓取并覆盖缓存
-- **侧栏显示游戏图标**：从 Steam 社区素材 CDN 取 `common.clienticon`，缓存在 `config\icons\`；取不到时回退到默认图标
-- **顶部商店头图**：按 manifest 语言取 SteamDB 的 `header_image`，缓存在 `config\images\`，显示在内容顶部；没有就隐藏
-- **单实例**：重复启动会把已运行的窗口拉到前台，不会开第二个进程
-- **打开即用、有更新会提示**：打开 manifest 时先用缓存补全空字段，同时后台核对一次 SteamDB；BuildID / Manifest 有变化就提示「发现更新」，点「立即更新」应用并重写 ACF（不会静默覆盖手填值）
-- **更新会同步 ACF**：如果该 AppID 的 ACF 已生成，更新数据后自动重写（带备份），`TargetBuildID` / `BytesToDownload` 与服务器对齐
-- **侧栏即 manifest 列表**：每个 manifest 是侧栏一项，首次启动自动建一个；「+」一键新建，名字自动编号
-- **设置固定在左下角**，底部显示版本号
-- **多预设**：重命名 / 删除，切换时提示未保存改动
-- **安全生成**：Steam 运行中阻断、AppID 冲突检测、覆盖前自动备份（保留最近 5 份）、生成前预览写入清单
-- **复制启动命令**：`"<真实exe>" <参数> %command%` 一键进剪贴板
-- **直接写入 Steam 启动选项**：点一下就把同一段命令写进 `localconfig.vdf`，不用再去 Steam 属性页粘贴（需先完全退出 Steam；写前备份、写后回读校验、失败自动还原）
-- **错误提示与日志**：出错时左下角出现红色错误图标（带条数），点开查看本次会话完整日志；日志同时按天落盘
-
 ## 五步用起来
 
 1. **设置**（左下角）：确认 Steam 安装路径、默认库路径、SteamID64（点「自动探测」通常能自动填好）
@@ -53,9 +33,6 @@ SteamSideload\
 ├─ config\icons\                ← 游戏图标（{AppID}-{hash前8位}.jpg）
 └─ logs\app-yyyyMMdd.log        ← 按天日志，保留 7 天
 ```
-
-- 旧版本在 `%LOCALAPPDATA%\SteamSideload\settings.json` 的配置，会在首次启动时自动复制到 `config\` 一次（旧文件保留）
-- 旧日志不会迁移，需要的话手动拷到 `logs\` 即可
 - 写入 Steam 库的文件（`appmanifest_*.acf`、占位 exe、`.bak` 备份）属于生成结果，仍按 Steam 库位置存放，不会进程序目录
 
 ## 常见问题
@@ -81,14 +58,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 dotnet build                    # 编译
 dotnet test                     # 186 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
-
-# 重新生成图标（改完 tools\IconBuilder\Program.cs 后执行）
-dotnet run --project tools\IconBuilder
 ```
-
-图标：`assets\app.svg` 是矢量源，`assets\app.ico` 由 `tools\IconBuilder` 生成
-（16/24/32/48/64/128/256；≤32 自动简化成"浅色库格 + 加号"，保证任务栏小图标可辨）。
-
 结构：
 
 ```
@@ -101,6 +71,10 @@ docs/                    # 设计文档、实现计划、验收记录
 ## 免责声明
 
 本工具仅修改本机 Steam 客户端的数据文件，用于个人使用；不提供、不分发任何游戏内容，不绕过任何 DRM 或反作弊。使用产生的任何后果由使用者自负，请支持正版。
+
+## 致谢
+
+参考：https://github.com/iRyougi/WutheringWavesSteamHelper 开发
 
 ## 许可
 

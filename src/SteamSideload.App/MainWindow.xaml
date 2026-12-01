@@ -16,7 +16,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Steam 侧载助手" />
+        <ui:TitleBar x:Name="AppTitleBar" Grid.Row="0" Title="Steam 侧载助手" />
 
         <ui:NavigationView x:Name="RootNavigation"
                            Grid.Row="1"

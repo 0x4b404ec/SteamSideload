@@ -49,6 +49,8 @@ public partial class MainWindow : FluentWindow
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
         VersionText.Text = $"v{version} · .NET 8";
 
+        ApplyTitleBarIcon();
+
         _logSink = services.Log as LogSink;
         if (_logSink != null)
         {
@@ -71,6 +73,31 @@ public partial class MainWindow : FluentWindow
 
         RebuildSidebar();
         Loaded += (_, _) => NavigateTo(typeof(CustomManifestPage));
+    }
+
+    /// <summary>标题栏左侧的小图标（与任务栏图标同源，用头部裁剪版避免糊）。</summary>
+    private void ApplyTitleBarIcon()
+    {
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.UriSource = new Uri("pack://application:,,,/SteamSideload;component/Assets/app-titlebar.png");
+            bitmap.EndInit();
+            bitmap.Freeze();
+
+            AppTitleBar.Icon = new ImageIcon
+            {
+                Source = bitmap,
+                Width = 16,
+                Height = 16
+            };
+        }
+        catch
+        {
+            // 图标缺失不影响功能，标题栏保持纯文字即可。
+        }
     }
 
     protected override void OnSourceInitialized(EventArgs e)
