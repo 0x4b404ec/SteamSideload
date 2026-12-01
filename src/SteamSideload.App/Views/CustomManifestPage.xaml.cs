@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
+using SteamSideload.App.Infrastructure;
 using SteamSideload.App.ViewModels;
+using SteamSideload.Core.Services;
 
 namespace SteamSideload.App.Views;
 
@@ -12,13 +14,26 @@ public partial class CustomManifestPage : Page
     public static event Action? NavigateToSettings;
 
     private readonly CustomManifestViewModel _viewModel;
+    private readonly IUrlLauncher _links;
+    private readonly ISteamDbClient _steamDb;
+    private readonly ISteamDbCache _cache;
+    private readonly IDialogService _dialogs;
 
     /// <summary>页面实例由 MainWindow 创建并注入 VM（侧栏也需要同一份预设列表）。</summary>
-    public CustomManifestPage(CustomManifestViewModel viewModel)
+    public CustomManifestPage(
+        CustomManifestViewModel viewModel,
+        IUrlLauncher links,
+        ISteamDbClient steamDb,
+        ISteamDbCache cache,
+        IDialogService dialogs)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
+        _links = links;
+        _steamDb = steamDb;
+        _cache = cache;
+        _dialogs = dialogs;
         DataContext = viewModel;
 
         // 每次打开/切换 manifest 都后台核对一次 SteamDB；只提示，不改表单。
@@ -54,6 +69,56 @@ public partial class CustomManifestPage : Page
     }
 
     private void GoSettings_Click(object sender, RoutedEventArgs e) => NavigateToSettings?.Invoke();
+
+    /// <summary>SteamDB 的 App 页面：用来核对 DepotID、buildid 与 manifest。</summary>
+    private void OpenSteamDb_Click(object sender, RoutedEventArgs e)
+    {
+        var appId = _viewModel.AppId.Trim();
+        if (appId.Length == 0)
+            return;
+
+        Open(SteamDbLinks.AppPage(appId));
+    }
+
+    /// <summary>
+    /// 官网地址在 SteamDB 的 <c>extended.homepage</c> 里。优先用本地缓存（正常流程填完 AppID
+    /// 就抓过一次），缓存是旧版本写的、没有这个字段时现场查一次；都拿不到就回落到 extended 页，
+    /// 那里能看到 homepage 一行。
+    /// </summary>
+    private async void OpenHomepage_Click(object sender, RoutedEventArgs e)
+    {
+        var appId = _viewModel.AppId.Trim();
+        if (appId.Length == 0)
+            return;
+
+        var homepage = _cache.TryGet(appId)?.Lookup.Homepage;
+        if (string.IsNullOrWhiteSpace(homepage))
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                homepage = (await _steamDb.FetchByAppAsync(appId, cts.Token))?.Homepage;
+            }
+            catch
+            {
+                // 取不到就走回落页，不该因为一次查询失败让按钮点了没反应。
+            }
+        }
+
+        Open(SteamDbLinks.HomepageOrExtended(appId, homepage));
+    }
+
+    private void Open(string url)
+    {
+        try
+        {
+            _links.Open(url);
+        }
+        catch (Exception ex)
+        {
+            _dialogs.Info("无法打开浏览器", $"{ex.Message}\n\n地址：{url}");
+        }
+    }
 
     /// <summary>
     /// 外层 NavigationView 提供滚动容器；切换 manifest 或首次显示时回到顶部，

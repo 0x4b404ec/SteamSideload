@@ -45,7 +45,8 @@ public class UiSmokeTests
             new FakeSteamDbCache(), new FakeGameIconCache(), new FakeLogSink(), new ManualTimeProvider());
         manifestVm.LoadSettings();
 
-        var manifest = new CustomManifestPage(manifestVm);
+        var manifest = new CustomManifestPage(
+            manifestVm, new FakeUrlLauncher(), new FakeSteamDb(), new FakeSteamDbCache(), new FakeDialogs());
 
         Assert.NotNull(manifest.Content);
         Assert.Single(manifest.ViewModel.Presets);

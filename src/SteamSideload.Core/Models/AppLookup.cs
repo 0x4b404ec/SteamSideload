@@ -48,6 +48,7 @@ public sealed record DepotCandidate(
 /// <param name="DefaultExecutable">config.launch 里首个可执行文件名；缺失为空串。</param>
 /// <param name="BuildId">public 分支 buildid。</param>
 /// <param name="Depots">全部可用 depot 候选，按推荐顺序排列（第一个为自动选中项）。</param>
+/// <param name="Homepage">游戏官网，取自 <c>extended.homepage</c>；缺失为空串。</param>
 public sealed record AppLookup(
     string AppName,
     string InstallDir,
@@ -55,7 +56,8 @@ public sealed record AppLookup(
     string BuildId,
     IReadOnlyList<DepotCandidate> Depots,
     string ClientIconHash = "",
-    IReadOnlyDictionary<string, string>? HeaderImages = null)
+    IReadOnlyDictionary<string, string>? HeaderImages = null,
+    string Homepage = "")
 {
     /// <summary>
     /// 按语言取商店头图相对路径（形如 <c>{hash}/header_schinese.jpg</c>）。

@@ -16,10 +16,14 @@ public sealed class ShellUrlLauncher : IUrlLauncher
 {
     public void Open(string url)
     {
-        // 只放行 https：这些地址来自常量，但这条校验挡住将来有人把用户输入传进来的情况
-        // （例如 file:// 或自定义协议会被 ShellExecute 当成可执行入口）。
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            throw new ArgumentException($"不是合法的 https 地址：{url}", nameof(url));
+        // 只放行 http/https：这些地址可能来自远端数据（游戏官网），而 ShellExecute
+        // 会把 file: 或自定义协议当成本地程序的启动入口。
+        // （Uri.UriSchemeHttps 是 static readonly，不能写进模式匹配，只能逐个比较。）
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            throw new ArgumentException($"不是合法的 http/https 地址：{url}", nameof(url));
+        }
 
         Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }

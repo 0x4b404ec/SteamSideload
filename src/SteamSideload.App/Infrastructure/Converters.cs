@@ -15,6 +15,16 @@ public sealed class NonEmptyStringToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>空字符串 → false，非空 → true；用于让「打开链接」按钮在没有 AppID 时禁用。</summary>
+public sealed class NonEmptyStringToBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        !string.IsNullOrWhiteSpace(value as string);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>true → Visible，false → Collapsed。</summary>
 public sealed class BoolToVisibilityConverter : IValueConverter
 {

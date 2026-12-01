@@ -67,7 +67,8 @@ public sealed class SteamDbClient : ISteamDbClient
                 ReadString(app, "depots", "branches", "public", "buildid"),
                 depots,
                 ReadString(app, "common", "clienticon"),
-                ReadStringMap(app, "common", "header_image"));
+                ReadStringMap(app, "common", "header_image"),
+                ReadString(app, "extended", "homepage"));
         }
         catch
         {

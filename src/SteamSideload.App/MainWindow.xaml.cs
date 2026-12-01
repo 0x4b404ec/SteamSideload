@@ -39,7 +39,8 @@ public partial class MainWindow : FluentWindow
             services.Cache, services.Icons, services.Log, services.Clock);
         _manifestViewModel.LoadSettings();
 
-        _manifestPage = new CustomManifestPage(_manifestViewModel);
+        _manifestPage = new CustomManifestPage(
+            _manifestViewModel, services.Links, services.SteamDb, services.Cache, services.Dialogs);
         _settingsPage = new SettingsPage(services);
         _pages = new CachedPageProvider()
             .Add(typeof(CustomManifestPage), _manifestPage)

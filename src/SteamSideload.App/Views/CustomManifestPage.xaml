@@ -8,6 +8,7 @@
 
     <Page.Resources>
         <inf:NonEmptyStringToVisibilityConverter x:Key="NonEmpty" />
+        <inf:NonEmptyStringToBoolConverter x:Key="NonEmptyBool" />
         <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
         <inf:PathToImageSourceConverter x:Key="PathToImage" />
     </Page.Resources>
@@ -53,11 +54,26 @@
                     <StackPanel>
                         <Grid>
                             <TextBlock Text="游戏信息" Style="{StaticResource SideloadH2}" VerticalAlignment="Center" />
-                            <ui:Button HorizontalAlignment="Right" Padding="12,6"
-                                       Content="更新"
-                                       ToolTip="重新从 SteamDB 抓取并覆盖本地缓存；若该 AppID 已生成 ACF，一并刷新"
-                                       IsEnabled="{Binding CanFetch}"
-                                       Command="{Binding UpdateAppInfoCommand}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <!-- 两个外链都依赖 AppID：没填时禁用，避免点了没反应 -->
+                                <ui:Button Padding="8,6" Margin="0,0,6,0"
+                                           ToolTip="在 SteamDB 查看这个 AppID"
+                                           IsEnabled="{Binding AppId, Converter={StaticResource NonEmptyBool}}"
+                                           Click="OpenSteamDb_Click">
+                                    <ui:SymbolIcon Symbol="Database24" FontSize="16" />
+                                </ui:Button>
+                                <ui:Button Padding="8,6" Margin="0,0,6,0"
+                                           ToolTip="打开游戏官网（取自 SteamDB 的 extended.homepage）"
+                                           IsEnabled="{Binding AppId, Converter={StaticResource NonEmptyBool}}"
+                                           Click="OpenHomepage_Click">
+                                    <ui:SymbolIcon Symbol="Globe24" FontSize="16" />
+                                </ui:Button>
+                                <ui:Button Padding="12,6"
+                                           Content="更新"
+                                           ToolTip="重新从 SteamDB 抓取并覆盖本地缓存；若该 AppID 已生成 ACF，一并刷新"
+                                           IsEnabled="{Binding CanFetch}"
+                                           Command="{Binding UpdateAppInfoCommand}" />
+                            </StackPanel>
                         </Grid>
                         <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,0,0,8"
                                    Text="{Binding LastFetchedText, Mode=OneWay}" />

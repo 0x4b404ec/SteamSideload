@@ -22,8 +22,35 @@ public class SteamDbClientTests
             "221":{"manifests":{"public":{"gid":"4622516436473900521","size":"5437140737"}}},
             "222":{"config":{"oslist":"windows"},"manifests":{"public":{"gid":"6432688940779947022","size":"333424562"}}},
             "231":{"config":{"language":"schinese"},"manifests":{"public":{"gid":"6094809064806846880","size":"777664596"}}}
-          }}}}
+          },
+          "extended":{"developer":"Valve","homepage":"https://www.half-life.com/"}}}}
         """;
+
+    [Fact]
+    public async Task FetchByApp_ReadsHomepageFromExtendedSection()
+    {
+        // 官网只在 extended.homepage 里，common 下面没有这个字段。
+        var lookup = await Client(HalfLife2).FetchByAppAsync("220", default);
+
+        Assert.Equal("https://www.half-life.com/", lookup!.Homepage);
+    }
+
+    [Fact]
+    public async Task FetchByApp_HomepageIsEmptyWhenExtendedMissing()
+    {
+        const string minimal = """
+            {"status":"success","data":{"1":{
+              "common":{"name":"X","clienticon":"h"},
+              "config":{"installdir":"X"},
+              "depots":{"branches":{"public":{"buildid":"1"}},
+                "10":{"manifests":{"public":{"gid":"2","size":"3"}}}}
+            }}}
+            """;
+
+        var lookup = await Client(minimal).FetchByAppAsync("1", default);
+
+        Assert.Equal("", lookup!.Homepage);
+    }
 
     [Fact]
     public async Task FetchByApp_MapsCommonFields()
