@@ -95,13 +95,22 @@ public partial class MainWindow : FluentWindow
         _suppressPresetSelection = false;
     }
 
+    /// <summary>侧栏图标尺寸：与文本行高对齐（16px），避免游戏图标按原始尺寸撑大。</summary>
+    private const int SidebarIconSize = 16;
+
     private NavigationViewItem BuildManifestItem(PresetItemViewModel preset)
     {
         var item = new NavigationViewItem
         {
             Content = preset.Name,
             Tag = preset,
-            Icon = new SymbolIcon { Symbol = SymbolRegular.DocumentText24 }
+            Icon = new SymbolIcon
+            {
+                Symbol = SymbolRegular.DocumentText24,
+                FontSize = SidebarIconSize,
+                Width = SidebarIconSize,
+                Height = SidebarIconSize
+            }
         };
 
         item.Click += (_, _) => SelectPreset(preset);
@@ -136,12 +145,20 @@ public partial class MainWindow : FluentWindow
         {
             var bitmap = new System.Windows.Media.Imaging.BitmapImage();
             bitmap.BeginInit();
+            // 只解码到 2 倍显示尺寸，省内存；显示尺寸由 Width/Height 卡住。
+            bitmap.DecodePixelWidth = SidebarIconSize * 2;
             bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
             bitmap.UriSource = new Uri(path, UriKind.Absolute);
             bitmap.EndInit();
             bitmap.Freeze();
 
-            item.Icon = new ImageIcon { Source = bitmap };
+            item.Icon = new ImageIcon
+            {
+                Source = bitmap,
+                Width = SidebarIconSize,
+                Height = SidebarIconSize,
+                VerticalAlignment = VerticalAlignment.Center
+            };
         }
         catch
         {
