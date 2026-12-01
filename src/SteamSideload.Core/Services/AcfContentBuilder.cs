@@ -25,25 +25,31 @@ public static class AcfContentBuilder
         Require(request.Manifest, nameof(request.Manifest));
         Require(request.SteamExePath, nameof(request.SteamExePath));
 
-        // ACF 内的 Windows 路径必须写成双反斜杠，Steam 才能正确解析。
-        var launcherPath = request.SteamExePath.Replace("\\", "\\\\");
-        var language = string.IsNullOrWhiteSpace(request.Language) ? DefaultLanguage : request.Language.Trim();
+        var appId = Escape(request.AppId);
+        var depotId = Escape(request.DepotId);
+        var displayName = Escape(request.DisplayName);
+        var installDir = Escape(request.InstallDir);
+        var buildId = Escape(request.BuildId);
+        var manifest = Escape(request.Manifest);
+        var lastOwner = Escape(request.LastOwner);
+        var launcherPath = Escape(request.SteamExePath);
+        var language = Escape(string.IsNullOrWhiteSpace(request.Language) ? DefaultLanguage : request.Language);
 
         var acf = $$"""
             "AppState"
             {
-            	"appid"		"{{request.AppId.Trim()}}"
+            	"appid"		"{{appId}}"
             	"universe"		"1"
             	"LauncherPath"		"{{launcherPath}}"
-            	"name"		"{{request.DisplayName.Trim()}}"
+            	"name"		"{{displayName}}"
             	"StateFlags"		"4"
-            	"installdir"		"{{request.InstallDir.Trim()}}"
+            	"installdir"		"{{installDir}}"
             	"LastUpdated"		"0"
             	"LastPlayed"		"0"
             	"SizeOnDisk"		"0"
             	"StagingSize"		"0"
-            	"buildid"		"{{request.BuildId.Trim()}}"
-            	"LastOwner"		"{{request.LastOwner.Trim()}}"
+            	"buildid"		"{{buildId}}"
+            	"LastOwner"		"{{lastOwner}}"
             	"DownloadType"		"1"
             	"UpdateResult"		"0"
             	"BytesToDownload"		"0"
@@ -56,9 +62,9 @@ public static class AcfContentBuilder
             	"ScheduledAutoUpdate"		"0"
             	"InstalledDepots"
             	{
-            		"{{request.DepotId.Trim()}}"
+            		"{{depotId}}"
             		{
-            			"manifest"		"{{request.Manifest.Trim()}}"
+            			"manifest"		"{{manifest}}"
             			"size"		"0"
             		}
             	}
@@ -79,6 +85,13 @@ public static class AcfContentBuilder
 
         return ToCrLf(acf);
     }
+
+    /// <summary>
+    /// ACF 是带引号的 VDF 风格文本：任何字段里的 <c>\</c> 与 <c>"</c> 都必须转义，
+    /// 否则 Steam 会解析出截断值，甚至把后续行当成新键——只转义路径是不够的。
+    /// </summary>
+    private static string Escape(string value) =>
+        value.Trim().Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     private static void Require(string? value, string fieldName)
     {

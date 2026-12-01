@@ -1,3 +1,5 @@
+using SteamSideload.Core.Validation;
+
 namespace SteamSideload.Core.Services;
 
 /// <summary>
@@ -21,8 +23,8 @@ public static class PlaceholderService
 {
     /// <summary>
     /// 确保 <c>steamapps\common\&lt;installDir&gt;\&lt;exeRelPath&gt;</c> 存在。
-    /// <paramref name="exeRelPath"/> 允许子目录，但解析后必须仍在游戏目录内，
-    /// 否则抛 <see cref="ArgumentException"/>（防止目录穿越）。
+    /// <paramref name="installDir"/> 必须是单段目录名（防止 <c>..</c> 把文件写到库根目录），
+    /// <paramref name="exeRelPath"/> 允许子目录，但解析后必须仍在 common 之下。
     /// </summary>
     public static PlaceholderOutcome Ensure(string libraryPath, string installDir, string exeRelPath)
     {
@@ -30,11 +32,17 @@ public static class PlaceholderService
         ArgumentException.ThrowIfNullOrWhiteSpace(installDir);
         ArgumentException.ThrowIfNullOrWhiteSpace(exeRelPath);
 
-        var gameDir = Path.GetFullPath(Path.Combine(libraryPath, "steamapps", "common", installDir));
+        if (!PlaceholderNameValidator.TryValidateDirectoryName(installDir, out var dirError))
+            throw new ArgumentException(dirError, nameof(installDir));
+
+        var commonDir = Path.GetFullPath(Path.Combine(libraryPath, "steamapps", "common"));
+        var gameDir = Path.GetFullPath(Path.Combine(commonDir, installDir));
         var exePath = Path.GetFullPath(Path.Combine(gameDir, exeRelPath));
 
-        if (!exePath.StartsWith(gameDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("占位文件路径必须位于游戏安装目录内。", nameof(exeRelPath));
+        // 边界以 common 为基准，而不是以 gameDir 为基准：后者等于让 installDir 自己决定边界。
+        var boundary = commonDir + Path.DirectorySeparatorChar;
+        if (!exePath.StartsWith(boundary, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("占位文件路径必须位于 steamapps\\common 之下。", nameof(exeRelPath));
 
         var dirCreated = false;
         if (!Directory.Exists(gameDir))

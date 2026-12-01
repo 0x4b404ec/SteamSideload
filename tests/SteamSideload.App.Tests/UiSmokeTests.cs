@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using SteamSideload.App.Infrastructure;
 using SteamSideload.App.Tests.TestSupport;
 using SteamSideload.App.Views;
+using SteamSideload.Core.Services;
 using Xunit;
 
 namespace SteamSideload.App.Tests;
@@ -20,7 +21,8 @@ public class UiSmokeTests
     {
         EnsureApplicationResources();
 
-        var view = new SettingsView(new FakeStore(), new FakeLocator(), new FakeDialogs(), new FakeFiles());
+        var view = new SettingsView(
+            new SettingsCoordinator(new FakeStore()), new FakeLocator(), new FakeDialogs(), new FakeFiles());
 
         Assert.NotNull(view.Content);
         Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(view.DataContext);
@@ -32,7 +34,7 @@ public class UiSmokeTests
         EnsureApplicationResources();
 
         var view = new CustomManifestView(
-            new FakeStore(), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
+            new SettingsCoordinator(new FakeStore()), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
             new FakeWriter(), new FakeScanner(), new FakeGuard(), new FakeSteamDb(),
             new FakeLogSink(), new ManualTimeProvider());
 

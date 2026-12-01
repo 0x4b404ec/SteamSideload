@@ -14,9 +14,9 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 58 | 全绿 |
-| `SteamSideload.App.Tests` | 24 | 全绿 |
-| 合计 | 82 | 全绿 |
+| `SteamSideload.Core.Tests` | 76 | 全绿 |
+| `SteamSideload.App.Tests` | 36 | 全绿 |
+| 合计 | 112 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -56,7 +56,27 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |
 | SteamDB 接口可用性 | 部分 | 开发期用 curl 实测 `api.steamcmd.net/v1/info/3513350` 返回 buildid 与 manifest；应用内 UI 路径未点测 |
 
-## 4. 待验证（需真实 Steam 库写入 + 重启 Steam）
+## 4. 独立代码审查与修复（2026-12-01）
+
+一个独立子代理完成整分支审查，提出 3 个 Critical、8 个 Important、10 个 Minor。已全部修复 Critical 与 Important（每项先写失败测试再修），Minor 记录在 `docs/follow-ups/2026-12-01-steam-sideload-v1.md` 不修。
+
+| 级别 | 问题 | 修复 |
+|---|---|---|
+| C1 | 设置页保存后自定义页拿不到新值，「生成」永久灰着 | 引入 `SettingsCoordinator` 作为全局设置单一真源，变更即时广播；设置页校验库路径含 `steamapps` |
+| C2 | 保存预设时把设置页刚保存的全局项写回旧值 | 保存改为在协调器最新设置上合并预设字段 |
+| C3 | SteamDB 缺可执行名时占位名永久判红，填了正确值也不许生成 | 只在占位名为空时提示，填了合法值即解除 |
+| I1 | ACF 只转义路径，显示名里的引号/反斜杠会写坏文件 | 所有字符串字段统一转义；显示名限 100 字符 |
+| I2 | 先写 ACF 后建占位，失败会留下坏条目 | 顺序反转：先建目录/占位，再写 ACF |
+| I3 | ACF 直接覆盖写，中途失败会截断 | 改临时文件 + `File.Replace` |
+| I4 | 安装目录名不挡 `..`/保留名，可把文件写到库根目录 | 新增 `TryValidateDirectoryName`，边界改为相对 `steamapps\common` |
+| I5 | 缺全局配置只有灰按钮，无提示 | 顶部提示条 + 「去设置」跳转；生成成功后引导卡打勾 |
+| I6 | 全角数字能通过校验，生成 Steam 不认的文件名 | 统一改用 ASCII 数字判定（AppID/DepotID/BuildID/Manifest/SteamID64） |
+| I7 | 路径自带引号时启动命令变成双重引号 | 生成前剥离外层引号，内层引号报错提示 |
+| I8 | 破坏性确认框默认按钮是「确定」，回车即覆盖 | 自定义确认框，按钮文案生效，默认焦点在「取消」 |
+
+修复后测试从 82 增至 112，全绿。
+
+## 5. 待验证（需真实 Steam 库写入 + 重启 Steam）
 
 | # | 项目 | 为什么没做 | 验证方法 |
 |---|---|---|---|

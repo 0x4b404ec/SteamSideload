@@ -71,7 +71,7 @@ public class GenerateFlowTests : IDisposable
             writer: writer,
             scanner: scanner,
             guard: guard);
-        vm.LoadSettings(effective);
+        vm.LoadSettings();
         return vm;
     }
 

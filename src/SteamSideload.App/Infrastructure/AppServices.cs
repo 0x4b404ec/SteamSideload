@@ -20,6 +20,7 @@ public sealed class AppServices
         Store = new PresetStore(
             PresetStore.IsPortable(portableRoot) ? portableRoot : null,
             log);
+        Settings = new SettingsCoordinator(Store);
 
         Locator = new SteamLocator();
         Scanner = new LibraryScanner(log);
@@ -34,6 +35,7 @@ public sealed class AppServices
     public ILogSink Log { get; }
     public TimeProvider Clock { get; }
     public IPresetStore Store { get; }
+    public SettingsCoordinator Settings { get; }
     public ISteamLocator Locator { get; }
     public ILibraryScanner Scanner { get; }
     public ISteamProcessGuard SteamGuard { get; }

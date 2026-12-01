@@ -27,7 +27,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         nameof(PlaceholderFileName), nameof(Language), nameof(TargetLibraryPath)
     ];
 
-    private readonly IPresetStore _store;
+    private readonly SettingsCoordinator _settingsSource;
     private readonly IDialogService _dialogs;
     private readonly IFilePickerService _files;
     private readonly IClipboardService _clipboard;
@@ -58,7 +58,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     private bool _isGenerating;
 
     public CustomManifestViewModel(
-        IPresetStore store,
+        SettingsCoordinator settings,
         IDialogService dialogs,
         IFilePickerService files,
         IClipboardService clipboard,
@@ -69,7 +69,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         ILogSink log,
         TimeProvider clock)
     {
-        _store = store;
+        _settingsSource = settings;
         _dialogs = dialogs;
         _files = files;
         _clipboard = clipboard;
@@ -79,6 +79,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         _steamDb = steamDb;
         _log = log;
         _clock = clock;
+
+        // 设置页保存后立即同步：否则本次会话内全局配置永远是启动时的旧快照（评审 C1）。
+        _settingsSource.Changed += OnSettingsChanged;
 
         if (log is LogSink sink)
         {
@@ -91,6 +94,12 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             _logLinesMirrorSink = false;
         }
 
+        Recalculate();
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        _settings = _settingsSource.Current;
         Recalculate();
     }
 
@@ -128,6 +137,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     public bool CanGenerate { get; private set; }
 
+    /// <summary>本次预设是否已成功生成过一次，用于把引导卡第 ① 步打勾。</summary>
+    public bool HasGenerated { get; private set; }
+
     public bool HasGlobalConfig => !string.IsNullOrWhiteSpace(_settings.SteamInstallPath)
                                    && !string.IsNullOrWhiteSpace(_settings.DefaultLibraryPath)
                                    && !string.IsNullOrWhiteSpace(_settings.SteamId64);
@@ -136,9 +148,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     public string ResolvedLibraryPath =>
         string.IsNullOrWhiteSpace(TargetLibraryPath) ? _settings.DefaultLibraryPath : TargetLibraryPath;
 
-    public void LoadSettings(AppSettings settings)
+    public void LoadSettings()
     {
-        _settings = settings;
+        _settings = _settingsSource.Current;
 
         if (_settings.Presets.Count == 0)
             _settings.Presets.Add(new CustomManifestPreset { Name = "默认" });
@@ -364,6 +376,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             WriteFormIntoSelectedPreset();
             PersistSettings();
 
+            HasGenerated = true;
+            OnPropertyChanged(nameof(HasGenerated));
+
             _dialogs.Info("生成成功",
                 $"配置已就绪：\n{outcome.AcfPath}\n\n下一步：\n① 完全退出并重启 Steam\n② 点「复制启动命令」\n③ 在 Steam 库右键游戏 → 属性 → 启动选项，粘贴命令");
         }
@@ -486,9 +501,18 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             && !_dialogs.Confirm("路径不存在", $"所指定的可执行文件不存在：\n{exe}\n\n是否仍要生成启动命令？", "继续", "取消"))
             return;
 
-        var command = LaunchCommandBuilder.Build(exe, LaunchArguments);
-        _clipboard.SetText(command);
-        LogInfo($"[命令] 已复制到剪贴板：{command}");
+        try
+        {
+            var command = LaunchCommandBuilder.Build(exe, LaunchArguments);
+            _clipboard.SetText(command);
+            LogInfo($"[命令] 已复制到剪贴板：{command}");
+        }
+        catch (Exception ex)
+        {
+            // 路径里带引号（手工拼错）会让命令失效，必须给可操作的提示而不是崩溃。
+            LogError($"[命令] 生成失败：{ex.Message}");
+            _dialogs.Info("无法生成启动命令", ex.Message);
+        }
     }
 
     /// <summary>直接打开国服客户端启动器（路径失效时先让用户重选）。</summary>
@@ -545,6 +569,10 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     {
         _suppressRecalculate = true;
         _touchedFields.Clear();
+
+        // 换了预设，之前那次"已生成"不再适用于当前配置。
+        HasGenerated = false;
+        OnPropertyChanged(nameof(HasGenerated));
 
         AppId = preset.AppId;
         DepotId = preset.DepotId;
@@ -608,9 +636,13 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     private void PersistSettings()
     {
-        _settings.Presets = Presets.Select(p => p.Model).ToList();
-        _settings.CurrentPresetName = SelectedPreset?.Name ?? "";
-        _store.Save(_settings);
+        // 以协调器里的最新设置为基底合并：设置页刚保存的 Steam 路径/库/SteamID 不能被旧快照覆盖（评审 C2）。
+        var latest = _settingsSource.Current;
+        latest.Presets = Presets.Select(p => p.Model).ToList();
+        latest.CurrentPresetName = SelectedPreset?.Name ?? "";
+
+        _settings = latest;
+        _settingsSource.Save(latest);
     }
 
     private string? AskPresetName(string title, string defaultText, string? excludeName = null)
@@ -692,29 +724,36 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(DisplayName))
             FieldErrors[nameof(DisplayName)] = "请填写显示名称（Steam 库里看到的名字）。";
+        else if (DisplayName.Trim().Length > 100)
+            FieldErrors[nameof(DisplayName)] = "显示名称不能超过 100 个字符。";
 
         if (string.IsNullOrWhiteSpace(InstallDir))
             FieldErrors[nameof(InstallDir)] = "请填写安装目录名（common 下的文件夹名）。";
-        else if (InstallDir.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            FieldErrors[nameof(InstallDir)] = "安装目录名不能包含 \\ / : * ? \" < > | 等字符。";
+        else if (!PlaceholderNameValidator.TryValidateDirectoryName(InstallDir, out var installDirError))
+            FieldErrors[nameof(InstallDir)] = installDirError;
 
         if (string.IsNullOrWhiteSpace(BuildId))
             FieldErrors[nameof(BuildId)] = "请填写 BuildID（可用「从 SteamDB 获取」）。";
-        else if (!IsDigits(BuildId))
+        else if (!IsAsciiDigits(BuildId))
             FieldErrors[nameof(BuildId)] = "BuildID 必须为数字。";
 
         if (string.IsNullOrWhiteSpace(Manifest))
             FieldErrors[nameof(Manifest)] = "请填写 Manifest（可用「从 SteamDB 获取」）。";
-        else if (!IsDigits(Manifest))
+        else if (!IsAsciiDigits(Manifest))
             FieldErrors[nameof(Manifest)] = "Manifest 必须为数字。";
 
-        // 占位名留空表示"用 <显示名>.exe"，由生成流程兜底，因此这里只在填写时校验。
-        if (!string.IsNullOrWhiteSpace(PlaceholderFileName)
-            && !PlaceholderNameValidator.TryNormalize(PlaceholderFileName, out _, out var nameError))
+        // 占位名留空表示"用 <显示名>.exe"，由生成流程兜底；
+        // SteamDB 没给出可执行名时只在"空"的情况下提示手填，用户填了合法值就不再判红（评审 C3）。
+        if (string.IsNullOrWhiteSpace(PlaceholderFileName))
+        {
+            if (_steamDbExecutableMissing)
+                FieldErrors[nameof(PlaceholderFileName)] =
+                    "SteamDB 未返回可执行文件名，请手填（必须与 Steam appinfo 登记的一致）。";
+        }
+        else if (!PlaceholderNameValidator.TryNormalize(PlaceholderFileName, out _, out var nameError))
+        {
             FieldErrors[nameof(PlaceholderFileName)] = nameError;
-        else if (_steamDbExecutableMissing)
-            FieldErrors[nameof(PlaceholderFileName)] =
-                "SteamDB 未返回可执行文件名，请手填并核对（必须与 Steam appinfo 登记的一致）。";
+        }
 
         VisibleFieldErrors.Clear();
         foreach (var (field, error) in FieldErrors)
@@ -727,7 +766,10 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleFieldErrors));
     }
 
-    private static bool IsDigits(string value) => value.Trim().All(char.IsDigit);
+    private static bool IsDigits(string value) => IsAsciiDigits(value.Trim());
+
+    // 全角数字 char.IsDigit 也返回 true，会写出 appmanifest_３５１３３５０.acf 这种 Steam 不认的文件名（评审 I6）。
+    private static bool IsAsciiDigits(string value) => value.Length > 0 && value.All(char.IsAsciiDigit);
 
     // 日志统一出口：真实 LogSink 自己会写进 Lines（界面直接绑定），
     // 其他实现（测试桩）没有 Lines，这里补一份以便断言与调试。

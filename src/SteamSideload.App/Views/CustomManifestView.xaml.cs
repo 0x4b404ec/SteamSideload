@@ -15,7 +15,7 @@ public partial class CustomManifestView : UserControl
 
     public CustomManifestView(AppServices services)
         : this(
-            services.Store, services.Dialogs, services.Files, services.ClipboardService,
+            services.Settings, services.Dialogs, services.Files, services.ClipboardService,
             services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
             services.Log, services.Clock)
     {
@@ -23,7 +23,7 @@ public partial class CustomManifestView : UserControl
 
     /// <summary>测试与替换依赖用；正式代码走 <see cref="CustomManifestView(AppServices)"/>。</summary>
     public CustomManifestView(
-        IPresetStore store,
+        SettingsCoordinator settings,
         IDialogService dialogs,
         IFilePickerService files,
         IClipboardService clipboard,
@@ -37,10 +37,10 @@ public partial class CustomManifestView : UserControl
         InitializeComponent();
 
         _viewModel = new CustomManifestViewModel(
-            store, dialogs, files, clipboard, writer, scanner, steamGuard, steamDb, log, clock);
+            settings, dialogs, files, clipboard, writer, scanner, steamGuard, steamDb, log, clock);
         DataContext = _viewModel;
 
-        _viewModel.LoadSettings(store.Load());
+        _viewModel.LoadSettings();
         PresetBox.SelectedItem = _viewModel.SelectedPreset;
 
         _viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
@@ -48,6 +48,12 @@ public partial class CustomManifestView : UserControl
     }
 
     public CustomManifestViewModel ViewModel => _viewModel;
+
+    /// <summary>用户点「去设置」时触发；由 MainWindow 负责切页。</summary>
+    public event EventHandler? NavigateToSettingsRequested;
+
+    private void GoSettings_Click(object sender, RoutedEventArgs e) =>
+        NavigateToSettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.BeginInvoke(new Action(() => LogScroll.ScrollToEnd()));

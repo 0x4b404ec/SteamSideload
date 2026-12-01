@@ -1105,7 +1105,7 @@ git add -A && git commit -m "feat(core): add session and file logging sink"
 
 ---
 
-### Task 13: 应用外壳与主题
+### Task 13: 应用外壳与主题 ✅
 
 **Recommended Skill:** 无（UI 任务用手工验证）
 
@@ -1153,7 +1153,7 @@ git add -A && git commit -m "feat(app): add window shell with adonisui theme and
 
 ---
 
-### Task 14: 设置页
+### Task 14: 设置页 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`（ViewModel 逻辑先写测试）
 
@@ -1226,7 +1226,7 @@ git add -A && git commit -m "feat(app): add settings page with steam detection"
 
 ---
 
-### Task 15: 自定义页表单与预设管理
+### Task 15: 自定义页表单与预设管理 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`（ViewModel 先测）
 
@@ -1337,7 +1337,7 @@ git add -A && git commit -m "feat(app): add custom manifest form and preset mana
 
 ---
 
-### Task 16: 生成流程
+### Task 16: 生成流程 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`（编排逻辑先测）
 
@@ -1440,7 +1440,7 @@ git add -A && git commit -m "feat(app): orchestrate manifest generation with saf
 
 ---
 
-### Task 17: SteamDB 获取与辅助动作
+### Task 17: SteamDB 获取与辅助动作 ✅
 
 **Recommended Skill:** `superpowers:test-driven-development`（VM 逻辑先测）
 
@@ -1546,7 +1546,7 @@ git add -A && git commit -m "feat(app): add steamdb fetch, command copy and laun
 
 ---
 
-### Task 18: 端到端验收与文档收尾
+### Task 18: 端到端验收与文档收尾 ⚠️ 真机验收待用户执行
 
 **Recommended Skill:** `superpowers:verification-before-completion`
 

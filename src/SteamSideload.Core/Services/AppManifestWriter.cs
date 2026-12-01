@@ -54,31 +54,73 @@ public sealed class AppManifestWriter : IAppManifestWriter
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(libraryPath);
 
+        var appId = request.AppId.Trim();
+        if (appId.Length == 0 || !appId.All(char.IsAsciiDigit))
+            throw new ArgumentException("AppID 必须为阿拉伯数字，否则会拼出越界文件名。", nameof(request));
+
         var steamAppsPath = Path.Combine(libraryPath, "steamapps");
         if (!Directory.Exists(steamAppsPath))
             throw new DirectoryNotFoundException($"Steam 库缺少 steamapps 目录：{steamAppsPath}");
 
-        var acfPath = Path.Combine(steamAppsPath, $"appmanifest_{request.AppId.Trim()}.acf");
+        var acfPath = Path.Combine(steamAppsPath, $"appmanifest_{appId}.acf");
         var existed = File.Exists(acfPath);
 
         if (existed && !options.OverwriteExisting)
             throw new InvalidOperationException($"配置文件已存在且未允许覆盖：{acfPath}");
 
+        // 先建目录与占位文件：失败时库里不会留下一条指向不存在目录的 manifest。
+        var placeholder = PlaceholderService.Ensure(libraryPath, request.InstallDir, placeholderRelPath);
+
+        var content = AcfContentBuilder.Build(request);
         string? backupPath = null;
+
         if (existed && options.BackupExisting)
         {
-            // 先备份后写入：备份失败直接抛出，原文件保持原样。
+            // 备份在写入前完成：失败直接抛出，原文件保持原样。
             backupPath = CopyToBackup(acfPath);
         }
 
-        File.WriteAllText(acfPath, AcfContentBuilder.Build(request), Utf8NoBom);
-
-        var placeholder = PlaceholderService.Ensure(libraryPath, request.InstallDir, placeholderRelPath);
+        WriteAtomically(acfPath, content);
 
         if (existed)
             PurgeOldBackups(acfPath);
 
         return new WriteOutcome(acfPath, backupPath, existed, placeholder);
+    }
+
+    /// <summary>
+    /// 临时文件 + 替换：断电/磁盘满时原文件不会被截断成半截 ACF。
+    /// </summary>
+    private static void WriteAtomically(string acfPath, string content)
+    {
+        var tempPath = acfPath + ".tmp";
+        try
+        {
+            File.WriteAllText(tempPath, content, Utf8NoBom);
+
+            if (File.Exists(acfPath))
+                File.Replace(tempPath, acfPath, destinationBackupFileName: null);
+            else
+                File.Move(tempPath, acfPath);
+        }
+        catch
+        {
+            TryDelete(tempPath);
+            throw;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch
+        {
+            // 清理失败不应掩盖真正的写入异常。
+        }
     }
 
     private string CopyToBackup(string acfPath)

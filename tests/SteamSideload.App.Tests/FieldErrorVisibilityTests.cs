@@ -15,7 +15,7 @@ public class FieldErrorVisibilityTests
     public void LoadSettings_HidesErrorsForUntouchedFields()
     {
         var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         Assert.NotEmpty(vm.FieldErrors);
         Assert.Empty(vm.VisibleFieldErrors);
@@ -25,7 +25,7 @@ public class FieldErrorVisibilityTests
     public void EditingField_RevealsThatFieldsErrorOnly()
     {
         var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.AppId = "abc";
 
@@ -37,7 +37,7 @@ public class FieldErrorVisibilityTests
     public void ClearingEditedField_StillShowsRequiredError()
     {
         var vm = CustomManifestViewModelTests.NewVm();
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.DisplayName = "abc";
         vm.DisplayName = "";

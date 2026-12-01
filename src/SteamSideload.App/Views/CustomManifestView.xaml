@@ -6,6 +6,8 @@
 
     <UserControl.Resources>
         <inf:NonEmptyStringToVisibilityConverter x:Key="NonEmpty" />
+        <inf:InverseBoolToVisibilityConverter x:Key="InverseBool" />
+        <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -21,6 +23,19 @@
                 <TextBlock Text="自定义 Manifest" Style="{StaticResource SideloadH1}" />
                 <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,16"
                            Text="把非 Steam 渠道安装的国服游戏登记进 Steam 库：生成 ACF 与占位文件，再用启动命令指向真实客户端。" />
+
+                <!-- 全局配置缺失时必须有可操作提示，不能只留一个灰按钮（评审 I5） -->
+                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16"
+                        BorderBrush="#FFC9A227"
+                        Visibility="{Binding HasGlobalConfig, Converter={StaticResource InverseBool}}">
+                    <StackPanel>
+                        <TextBlock Text="请先在「设置」中配置 Steam 全局参数" FontWeight="SemiBold" />
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
+                                   Text="生成 ACF 需要三项：Steam 安装路径、默认库路径、SteamID64。" />
+                        <Button Content="去设置" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Padding="12,4" Click="GoSettings_Click" />
+                    </StackPanel>
+                </Border>
 
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
@@ -235,6 +250,10 @@
                         </TextBlock>
                         <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,8,0,0"
                                    Text="缺少第 ③ 步时，Steam 会去启动占位文件而不是游戏本体。" />
+                        <TextBlock Style="{StaticResource SideloadBody}" Margin="0,8,0,0"
+                                   Foreground="#FF6FCF97"
+                                   Text="✅ 第 ① 步已完成：配置已生成"
+                                   Visibility="{Binding HasGenerated, Converter={StaticResource BoolVisible}}" />
                     </StackPanel>
                 </Border>
 

@@ -13,7 +13,7 @@ public class AuxiliaryActionsTests
         var db = new FakeSteamDb(new DepotInfo(
             "Wuthering Waves", "Wuthering Waves", "launcher.exe", "26726998", "7140971755236343187"));
         var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.AppId = "3513350";
         vm.DepotId = "3513351";
@@ -27,11 +27,11 @@ public class AuxiliaryActionsTests
     }
 
     [Fact]
-    public async Task Fetch_KeepsPlaceholderWhenExecutableMissing()
+    public async Task Fetch_KeepsUserPlaceholderWhenExecutableMissing()
     {
         var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
         var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.AppId = "1";
         vm.DepotId = "2";
@@ -39,8 +39,90 @@ public class AuxiliaryActionsTests
 
         await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
 
+        // 名字必须保留，且不能因此永久判红（评审 C3）。
         Assert.Equal("my.exe", vm.PlaceholderFileName);
+        Assert.False(vm.VisibleFieldErrors.ContainsKey("PlaceholderFileName"));
+    }
+
+    [Fact]
+    public async Task Fetch_WithoutExecutableAndEmptyPlaceholder_AsksForManualEntry()
+    {
+        var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
+        var vm = CustomManifestViewModelTests.NewVm(steamDb: db);
+        vm.LoadSettings();
+
+        vm.AppId = "1";
+        vm.DepotId = "2";
+
+        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
+
         Assert.Contains("手填", vm.VisibleFieldErrors["PlaceholderFileName"]);
+        Assert.False(vm.CanGenerate);
+    }
+
+    [Fact]
+    public async Task Fetch_TypingPlaceholderAfterMissingExecutable_ReEnablesGenerate()
+    {
+        var settings = new AppSettings
+        {
+            SteamInstallPath = @"C:\Steam",
+            DefaultLibraryPath = @"D:\SteamLibrary",
+            SteamId64 = "76561198000000000"
+        };
+        var db = new FakeSteamDb(new DepotInfo("Tool", "Tool", "", "5", "9"));
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(settings), steamDb: db);
+        vm.LoadSettings();
+
+        vm.AppId = "1";
+        vm.DepotId = "2";
+        vm.InstallDir = "Tool";
+        vm.DisplayName = "Tool";
+        await vm.FetchFromSteamDbCommand.ExecuteAsync(null);
+        Assert.False(vm.CanGenerate);
+
+        vm.PlaceholderFileName = "launcher.exe";
+
+        Assert.False(vm.FieldErrors.ContainsKey("PlaceholderFileName"));
+        Assert.True(vm.CanGenerate);
+    }
+
+    [Theory]
+    [InlineData("..", "..")]
+    [InlineData(@"a\b", "分隔符")]
+    [InlineData("NUL", "保留名")]
+    public void InstallDir_RejectsUnsafeNames(string installDir, string expectedFragment)
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.InstallDir = installDir;
+
+        Assert.Contains(expectedFragment, vm.FieldErrors["InstallDir"]);
+    }
+
+    [Theory]
+    [InlineData("３５１３３５０")]
+    [InlineData("35a13350")]
+    public void AppId_RejectsFullWidthAndNonAsciiDigits(string appId)
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.AppId = appId;
+
+        Assert.Contains("数字", vm.FieldErrors["AppId"]);
+    }
+
+    [Fact]
+    public void DisplayName_RejectsOverlongValue()
+    {
+        var vm = CustomManifestViewModelTests.NewVm();
+        vm.LoadSettings();
+
+        vm.DisplayName = new string('X', 101);
+
+        Assert.Contains("100", vm.FieldErrors["DisplayName"]);
     }
 
     [Fact]
@@ -49,7 +131,7 @@ public class AuxiliaryActionsTests
         var dialogs = new FakeDialogs { ConfirmResult = false };
         var db = new FakeSteamDb(new DepotInfo("New", "New", "n.exe", "5", "9"));
         var vm = CustomManifestViewModelTests.NewVm(steamDb: db, dialogs: dialogs);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.AppId = "1";
         vm.DepotId = "2";
@@ -66,7 +148,7 @@ public class AuxiliaryActionsTests
     {
         var clipboard = new FakeClipboard();
         var vm = CustomManifestViewModelTests.NewVm(clipboard: clipboard);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.GameExecutablePath = @"D:\Game\a.exe";
         vm.LaunchArguments = "-krqlv=uhd";
@@ -81,7 +163,7 @@ public class AuxiliaryActionsTests
     {
         var clipboard = new FakeClipboard();
         var vm = CustomManifestViewModelTests.NewVm(clipboard: clipboard);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.CopyLaunchCommandCommand.Execute(null);
 

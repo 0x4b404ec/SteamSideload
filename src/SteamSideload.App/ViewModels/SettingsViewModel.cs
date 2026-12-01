@@ -10,11 +10,11 @@ namespace SteamSideload.App.ViewModels;
 
 /// <summary>
 /// 设置页：Steam 安装路径、默认库路径、SteamID64。
-/// 三项全局共享，自定义页生成 ACF 时依赖它们，缺失会在那边被阻断。
+/// 三项全局共享，通过 <see cref="SettingsCoordinator"/> 与自定义页实时同步。
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
-    private readonly IPresetStore _store;
+    private readonly SettingsCoordinator _settings;
     private readonly ISteamLocator _locator;
     private readonly IDialogService _dialogs;
 
@@ -27,16 +27,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _steamId64 = "";
 
-    public SettingsViewModel(IPresetStore store, ISteamLocator locator, IDialogService dialogs)
+    public SettingsViewModel(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs)
     {
-        _store = store;
+        _settings = settings;
         _locator = locator;
         _dialogs = dialogs;
 
-        var settings = _store.Load();
-        SteamInstallPath = settings.SteamInstallPath;
-        DefaultLibraryPath = settings.DefaultLibraryPath;
-        SteamId64 = settings.SteamId64;
+        var current = settings.Current;
+        SteamInstallPath = current.SteamInstallPath;
+        DefaultLibraryPath = current.DefaultLibraryPath;
+        SteamId64 = current.SteamId64;
 
         foreach (var library in _locator.Detect().Libraries)
             LibraryCandidates.Add(library.RootPath);
@@ -54,10 +54,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(DefaultLibraryPath))
             return "请填写默认库路径（含 steamapps 的目录，可点「自动探测」）。";
 
+        if (!SteamLocator.IsValidLibrary(DefaultLibraryPath))
+            return "默认库路径不可用：目录下没有 steamapps，请检查盘符与路径。";
+
         if (string.IsNullOrWhiteSpace(SteamId64))
             return "请填写 SteamID64（17 位数字，可在 Steam 个人资料页找到）。";
 
-        if (SteamId64.Trim().Length != 17 || !SteamId64.Trim().All(char.IsDigit))
+        if (!IsAsciiDigits(SteamId64.Trim()) || SteamId64.Trim().Length != 17)
             return "SteamID64 应为 17 位数字。";
 
         return null;
@@ -93,12 +96,15 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        var settings = _store.Load();
-        settings.SteamInstallPath = SteamInstallPath.Trim();
-        settings.DefaultLibraryPath = DefaultLibraryPath.Trim();
-        settings.SteamId64 = SteamId64.Trim();
-        _store.Save(settings);
+        var current = _settings.Current;
+        current.SteamInstallPath = SteamInstallPath.Trim();
+        current.DefaultLibraryPath = DefaultLibraryPath.Trim();
+        current.SteamId64 = SteamId64.Trim();
+        _settings.Save(current);
 
-        _dialogs.Info("已保存", "全局配置已保存，自定义 Manifest 页可以直接使用。");
+        _dialogs.Info("已保存", "全局配置已保存，自定义 Manifest 页会立即生效。");
     }
+
+    /// <summary>全角数字不能当 ID：否则会拼出 Steam 不认的文件名（评审 I6）。</summary>
+    private static bool IsAsciiDigits(string value) => value.Length > 0 && value.All(char.IsAsciiDigit);
 }

@@ -14,9 +14,16 @@ public static class LaunchCommandBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
 
+        // 资源管理器「复制为路径」会带引号；直接拼接会变成 ""path""，Steam 找不到文件。
+        var path = executablePath.Trim().Trim('"');
+        if (path.Length == 0)
+            throw new ArgumentException("可执行文件路径不能为空。", nameof(executablePath));
+        if (path.Contains('"'))
+            throw new ArgumentException("路径中不能包含引号。", nameof(executablePath));
+
         var trimmedArgs = arguments?.Trim();
         return string.IsNullOrEmpty(trimmedArgs)
-            ? $"\"{executablePath.Trim()}\" %command%"
-            : $"\"{executablePath.Trim()}\" {trimmedArgs} %command%";
+            ? $"\"{path}\" %command%"
+            : $"\"{path}\" {trimmedArgs} %command%";
     }
 }

@@ -1,6 +1,7 @@
 using SteamSideload.App.Tests.TestSupport;
 using SteamSideload.App.ViewModels;
 using SteamSideload.Core.Models;
+using SteamSideload.Core.Services;
 using Xunit;
 
 namespace SteamSideload.App.Tests;
@@ -14,10 +15,11 @@ public class CustomManifestViewModelTests
         FakeScanner? scanner = null,
         FakeGuard? guard = null,
         FakeSteamDb? steamDb = null,
-        FakeClipboard? clipboard = null)
+        FakeClipboard? clipboard = null,
+        SettingsCoordinator? settings = null)
     {
         return new CustomManifestViewModel(
-            store ?? new FakeStore(),
+            settings ?? new SettingsCoordinator(store ?? new FakeStore()),
             dialogs ?? new FakeDialogs(),
             new FakeFiles(),
             clipboard ?? new FakeClipboard(),
@@ -34,7 +36,7 @@ public class CustomManifestViewModelTests
     {
         var vm = NewVm(store: new FakeStore(new AppSettings()));
 
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         Assert.Single(vm.Presets);
         Assert.Equal("默认", vm.Presets[0].Name);
@@ -48,7 +50,7 @@ public class CustomManifestViewModelTests
         settings.Presets.Add(new CustomManifestPreset { Name = "A", AppId = "1" });
         settings.Presets.Add(new CustomManifestPreset { Name = "B", AppId = "2" });
         var vm = NewVm(store: new FakeStore(settings), dialogs: new FakeDialogs { ConfirmResult = false });
-        vm.LoadSettings(settings);
+        vm.LoadSettings();
 
         vm.AppId = "999";   // 弄脏表单
 
@@ -61,7 +63,7 @@ public class CustomManifestViewModelTests
     public void FieldErrors_RejectsNonNumericAppId()
     {
         var vm = NewVm();
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.AppId = "abc";
 
@@ -74,7 +76,7 @@ public class CustomManifestViewModelTests
     {
         var dialogs = new FakeDialogs { PromptResult = "默认" };
         var vm = NewVm(dialogs: dialogs);
-        vm.LoadSettings(new AppSettings());
+        vm.LoadSettings();
 
         vm.NewPresetCommand.Execute(null);
 

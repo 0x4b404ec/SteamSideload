@@ -1,12 +1,18 @@
 using SteamSideload.App.Tests.TestSupport;
 using SteamSideload.App.ViewModels;
 using SteamSideload.Core.Models;
+using SteamSideload.Core.Services;
 using Xunit;
 
 namespace SteamSideload.App.Tests;
 
 public class SettingsViewModelTests
 {
+    private static SettingsViewModel NewVm(FakeStore? store = null, FakeLocator? locator = null, FakeDialogs? dialogs = null) =>
+        new(new SettingsCoordinator(store ?? new FakeStore()),
+            locator ?? new FakeLocator(),
+            dialogs ?? new FakeDialogs());
+
     [Fact]
     public void Detect_FillsCandidatesFromLocator()
     {
@@ -14,8 +20,8 @@ public class SettingsViewModelTests
             @"C:\Steam",
             @"C:\Steam\steam.exe",
             new[] { new LibraryInfo(@"C:\Steam", @"C:\Steam\steamapps") }));
-        var vm = new SettingsViewModel(new FakeStore(), locator, new FakeDialogs());
 
+        var vm = NewVm(locator: locator);
         vm.DetectCommand.Execute(null);
 
         Assert.Equal(@"C:\Steam", vm.SteamInstallPath);
@@ -23,22 +29,52 @@ public class SettingsViewModelTests
         Assert.Single(vm.LibraryCandidates);
     }
 
-    [Theory]
-    [InlineData("", @"D:\Lib", "76561198000000000", "Steam 安装路径")]
-    [InlineData(@"C:\Steam", "", "76561198000000000", "默认库路径")]
-    [InlineData(@"C:\Steam", @"D:\Lib", "123", "17 位")]
-    public void Validate_ReportsFirstProblem(string install, string library, string id, string expectedFragment)
+    [Fact]
+    public void Validate_ReportsMissingInstallPath()
     {
-        var vm = new SettingsViewModel(new FakeStore(), new FakeLocator(), new FakeDialogs())
-        {
-            SteamInstallPath = install,
-            DefaultLibraryPath = library,
-            SteamId64 = id
-        };
+        var vm = NewVm();
+        vm.SteamInstallPath = "";
+        Assert.Contains("Steam 安装路径", vm.Validate());
+    }
 
-        var error = vm.Validate();
+    [Fact]
+    public void Validate_RejectsLibraryWithoutSteamApps()
+    {
+        var vm = NewVm();
+        vm.SteamInstallPath = @"C:\Steam";
+        vm.DefaultLibraryPath = @"Z:\stale-drive";
+        vm.SteamId64 = "76561198000000000";
 
-        Assert.NotNull(error);
-        Assert.Contains(expectedFragment, error);
+        Assert.Contains("默认库路径", vm.Validate());
+    }
+
+    [Theory]
+    [InlineData("123")]
+    [InlineData("７６５６１１９８０００００００００")]   // 全角数字
+    public void Validate_RejectsBadSteamId(string id)
+    {
+        using var lib = new TempDir(withSteamApps: true);
+        var vm = NewVm();
+        vm.SteamInstallPath = @"C:\Steam";
+        vm.DefaultLibraryPath = lib.Path;
+        vm.SteamId64 = id;
+
+        Assert.Contains("17 位", vm.Validate());
+    }
+
+    [Fact]
+    public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()
+    {
+        using var lib = new TempDir(withSteamApps: true);
+        var coordinator = new SettingsCoordinator(new FakeStore());
+        var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs());
+
+        vm.SteamInstallPath = @"C:\Steam";
+        vm.DefaultLibraryPath = lib.Path;
+        vm.SteamId64 = "76561198000000000";
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(@"C:\Steam", coordinator.Current.SteamInstallPath);
+        Assert.Equal(lib.Path, coordinator.Current.DefaultLibraryPath);
     }
 }

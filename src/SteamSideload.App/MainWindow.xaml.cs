@@ -33,11 +33,19 @@ public partial class MainWindow : Window
 
     private void ShowPage(NavPage page)
     {
-        // 视图按需创建并缓存：自定义页有较重的表单状态，反复切页不应丢输入。
-        ContentHost.Content = page switch
+        if (page == NavPage.Settings)
         {
-            NavPage.Settings => _settingsView ??= new SettingsView(_services),
-            _ => _manifestView ??= new CustomManifestView(_services)
-        };
+            ContentHost.Content = _settingsView ??= new SettingsView(_services);
+            return;
+        }
+
+        if (_manifestView == null)
+        {
+            _manifestView = new CustomManifestView(_services);
+            // 自定义页在缺全局配置时提示「去设置」，导航由窗口统一处理。
+            _manifestView.NavigateToSettingsRequested += (_, _) => NavSettings.IsChecked = true;
+        }
+
+        ContentHost.Content = _manifestView;
     }
 }

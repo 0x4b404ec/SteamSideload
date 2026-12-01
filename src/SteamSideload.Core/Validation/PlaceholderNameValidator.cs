@@ -40,8 +40,6 @@ public static class PlaceholderNameValidator
         }
 
         var segments = trimmed.Split(Separators);
-        var invalidChars = Path.GetInvalidFileNameChars();
-
         foreach (var segment in segments)
         {
             if (segment.Length == 0)
@@ -56,18 +54,8 @@ public static class PlaceholderNameValidator
                 return false;
             }
 
-            if (segment.IndexOfAny(invalidChars) >= 0)
-            {
-                error = $"路径片段包含非法字符：{segment}";
+            if (!TryValidateSegment(segment, out error))
                 return false;
-            }
-
-            var baseName = Path.GetFileNameWithoutExtension(segment);
-            if (ReservedNames.Any(r => string.Equals(r, baseName, StringComparison.OrdinalIgnoreCase)))
-            {
-                error = $"Windows 保留名不能用作文件名：{segment}";
-                return false;
-            }
         }
 
         var last = segments[^1];
@@ -76,5 +64,77 @@ public static class PlaceholderNameValidator
 
         exeRelPath = Path.Combine(segments);
         return true;
+    }
+
+    /// <summary>
+    /// 校验单个目录名（ACF 的 <c>installdir</c>）。不允许多级路径：
+    /// 它直接决定文件落在 <c>steamapps\common</c> 下的位置，多一级就可能写到库根目录。
+    /// </summary>
+    public static bool TryValidateDirectoryName(string input, out string error)
+    {
+        error = string.Empty;
+
+        var trimmed = (input ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+        {
+            error = "安装目录名不能为空。";
+            return false;
+        }
+
+        if (trimmed.IndexOfAny(Separators) >= 0)
+        {
+            error = "安装目录名不能包含路径分隔符。";
+            return false;
+        }
+
+        if (trimmed is "." or "..")
+        {
+            error = "安装目录名不能是 . 或 ..。";
+            return false;
+        }
+
+        if (Path.IsPathRooted(trimmed))
+        {
+            error = "安装目录名不能是绝对路径。";
+            return false;
+        }
+
+        return TryValidateSegment(trimmed, out error);
+    }
+
+    private static bool TryValidateSegment(string segment, out string error)
+    {
+        error = string.Empty;
+
+        if (segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            error = $"名称包含非法字符：{segment}";
+            return false;
+        }
+
+        // Windows 会静默去掉结尾的空格与点，这类名字最终仍落在保留名上。
+        if (segment.EndsWith(' ') || segment.EndsWith('.'))
+        {
+            error = $"名称不能以空格或点结尾：{segment}";
+            return false;
+        }
+
+        if (IsReservedName(segment))
+        {
+            error = $"Windows 保留名不能用作文件名：{segment}";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 保留名判定按 Windows 的真实规则：去掉结尾的空格与点，再看第一段
+    /// （<c>CON.1.2.exe</c> 与 <c>NUL .exe</c> 同样是保留名）。
+    /// </summary>
+    private static bool IsReservedName(string segment)
+    {
+        var stem = segment.TrimEnd(' ', '.').Split('.')[0].TrimEnd(' ', '.');
+        return ReservedNames.Any(r => string.Equals(r, stem, StringComparison.OrdinalIgnoreCase));
     }
 }

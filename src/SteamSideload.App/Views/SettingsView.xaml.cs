@@ -13,16 +13,16 @@ public partial class SettingsView : UserControl
     private readonly IFilePickerService _files;
 
     public SettingsView(AppServices services)
-        : this(services.Store, services.Locator, services.Dialogs, services.Files)
+        : this(services.Settings, services.Locator, services.Dialogs, services.Files)
     {
     }
 
     /// <summary>测试与替换依赖用；正式代码走 <see cref="SettingsView(AppServices)"/>。</summary>
-    public SettingsView(IPresetStore store, ISteamLocator locator, IDialogService dialogs, IFilePickerService files)
+    public SettingsView(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs, IFilePickerService files)
     {
         InitializeComponent();
 
-        _viewModel = new SettingsViewModel(store, locator, dialogs);
+        _viewModel = new SettingsViewModel(settings, locator, dialogs);
         _files = files;
         DataContext = _viewModel;
     }
