@@ -64,4 +64,11 @@ public sealed record AppLookup(
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string PrimaryManifest => PrimaryDepot?.ManifestGid ?? "";
+
+    /// <summary>按 depot 取 manifest；该 depot 不在候选里时回落到推荐项。</summary>
+    public string ManifestFor(string depotId)
+    {
+        var match = Depots.FirstOrDefault(d => d.DepotId == (depotId ?? "").Trim());
+        return match?.ManifestGid is { Length: > 0 } gid ? gid : PrimaryManifest;
+    }
 }

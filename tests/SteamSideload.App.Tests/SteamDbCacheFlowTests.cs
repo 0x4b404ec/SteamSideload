@@ -131,6 +131,159 @@ public class SteamDbCacheFlowTests : IDisposable
     }
 
     [Fact]
+    public void OpeningPreset_FillsEmptyFieldsFromCacheAndPersists()
+    {
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset { Name = "鸣潮", AppId = "3513350" });
+        settings.CurrentPresetName = "鸣潮";
+        var store = new FakeStore(settings);
+        var cache = new FakeSteamDbCache();
+        cache.Put(new SteamDbCacheEntry("3513350", DateTimeOffset.Now,
+            Lookup("Wuthering Waves", "26726998", "7140971755236343187")));
+        var vm = CustomManifestViewModelTests.NewVm(store: store, cache: cache);
+
+        vm.LoadSettings();
+
+        Assert.Equal("3513351", vm.DepotId);
+        Assert.Equal("26726998", vm.BuildId);
+        Assert.Equal("7140971755236343187", vm.Manifest);
+        Assert.Equal("Wuthering Waves", vm.DisplayName);
+        Assert.Equal("Wuthering Waves", vm.InstallDir);
+        Assert.Equal("launcher.exe", vm.PlaceholderFileName);
+        // 补进去的值要写进预设，否则切走再回来会提示"未保存改动"
+        Assert.False(vm.IsDirty);
+        Assert.Contains("3513351", store.Load().Presets[1].DepotId);
+    }
+
+    [Fact]
+    public void OpeningPreset_KeepsUserFilledValues()
+    {
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset
+        {
+            Name = "鸣潮",
+            AppId = "3513350",
+            DepotId = "3513352",
+            Manifest = "手填 manifest",
+            GameDisplayName = "手填的名字",
+        });
+        settings.CurrentPresetName = "鸣潮";
+        var cache = new FakeSteamDbCache();
+        cache.Put(new SteamDbCacheEntry("3513350", DateTimeOffset.Now,
+            Lookup("缓存名字", "26726998", "7140971755236343187")));
+        var vm = CustomManifestViewModelTests.NewVm(store: new FakeStore(settings), cache: cache);
+
+        vm.LoadSettings();
+
+        Assert.Equal("3513352", vm.DepotId);
+        Assert.Equal("手填 manifest", vm.Manifest);
+        Assert.Equal("手填的名字", vm.DisplayName);
+        // 空字段仍然补上
+        Assert.Equal("26726998", vm.BuildId);
+    }
+
+    [Fact]
+    public async Task CheckForUpdates_FlagsWhenServerBuildChanged()
+    {
+        var cache = new FakeSteamDbCache();
+        cache.Put(new SteamDbCacheEntry("3513350", DateTimeOffset.Now, Lookup("Wuthering Waves", "111", "222")));
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "26726998", "7140971755236343187")),
+            cache: cache);
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.BuildId = "111";
+        vm.Manifest = "222";
+
+        await vm.CheckForUpdatesAsync();
+
+        Assert.True(vm.HasPendingUpdate);
+        Assert.Contains("111", vm.PendingUpdateText);
+        Assert.Contains("26726998", vm.PendingUpdateText);
+        // 只提示，不改表单
+        Assert.Equal("111", vm.BuildId);
+        Assert.Equal("222", vm.Manifest);
+    }
+
+    [Fact]
+    public async Task CheckForUpdates_NoPendingWhenUnchanged()
+    {
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "26726998", "7140971755236343187")));
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.BuildId = "26726998";
+        vm.Manifest = "7140971755236343187";
+
+        await vm.CheckForUpdatesAsync();
+
+        Assert.False(vm.HasPendingUpdate);
+        Assert.Equal("", vm.PendingUpdateText);
+    }
+
+    [Fact]
+    public async Task CheckForUpdates_RefreshCacheTimestampEvenWithoutChange()
+    {
+        var cache = new FakeSteamDbCache();
+        cache.Put(new SteamDbCacheEntry("3513350", new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            Lookup("Wuthering Waves", "26726998", "7140971755236343187")));
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "26726998", "7140971755236343187")),
+            cache: cache);
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.BuildId = "26726998";
+        vm.Manifest = "7140971755236343187";
+
+        await vm.CheckForUpdatesAsync();
+
+        Assert.True(cache.PutCount >= 1);
+        Assert.Equal(2026, vm.LastFetchedAt!.Value.Year);
+    }
+
+    [Fact]
+    public async Task CheckForUpdates_FailureIsSilent()
+    {
+        var dialogs = new FakeDialogs();
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(null),
+            dialogs: dialogs);
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+
+        await vm.CheckForUpdatesAsync();
+
+        Assert.False(vm.HasPendingUpdate);
+        Assert.Empty(dialogs.Infos);
+        Assert.Contains(vm.LogLines, l => l.Contains("自动核对失败"));
+    }
+
+    [Fact]
+    public async Task DismissAndUpdate_ClearPendingFlag()
+    {
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "999", "888")));
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+        vm.BuildId = "111";
+
+        await vm.CheckForUpdatesAsync();
+        Assert.True(vm.HasPendingUpdate);
+
+        vm.DismissPendingUpdateCommand.Execute(null);
+        Assert.False(vm.HasPendingUpdate);
+
+        await vm.CheckForUpdatesAsync();
+        await vm.UpdateAppInfoCommand.ExecuteAsync(null);
+        Assert.False(vm.HasPendingUpdate);
+    }
+
+    [Fact]
     public void SwitchingPreset_LoadsCachedDepotCandidatesWithoutOverwritingForm()
     {
         var settings = Settings(_library.Path);

@@ -24,6 +24,17 @@ public partial class CustomManifestPage : Page
 
         _viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         Unloaded += (_, _) => _viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
+
+        // 每次打开/切换 manifest 都后台核对一次 SteamDB；只提示，不改表单。
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Unloaded += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _ = _viewModel.CheckForUpdatesAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CustomManifestViewModel.SelectedPreset))
+            _ = _viewModel.CheckForUpdatesAsync();
     }
 
     public CustomManifestViewModel ViewModel => _viewModel;

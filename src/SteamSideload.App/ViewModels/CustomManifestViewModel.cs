@@ -169,10 +169,74 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         var index = Presets.ToList().FindIndex(p =>
             string.Equals(p.Name, _settings.CurrentPresetName, StringComparison.OrdinalIgnoreCase));
         SelectedPreset = Presets[index >= 0 ? index : 0];
+
+        var enriched = EnrichPresetFromCache(SelectedPreset!.Model);
         LoadForm(SelectedPreset.Model);
         _suppressRecalculate = false;
 
         Recalculate();
+
+        if (enriched)
+            PersistSettings();
+    }
+
+    /// <summary>
+    /// 打开 manifest 时用本地缓存补全空字段。只填空值，不覆盖用户手填的内容；
+    /// 返回 true 表示模型被修改（调用方需要落盘，避免切换时误报"未保存改动"）。
+    /// </summary>
+    private bool EnrichPresetFromCache(CustomManifestPreset preset)
+    {
+        var appId = preset.AppId.Trim();
+        if (appId.Length == 0 || !IsAsciiDigits(appId))
+            return false;
+
+        var lookup = _cache.TryGet(appId)?.Lookup;
+        if (lookup == null)
+            return false;
+
+        var changed = false;
+
+        if (string.IsNullOrWhiteSpace(preset.DepotId) && lookup.PrimaryDepot != null)
+        {
+            preset.DepotId = lookup.PrimaryDepot.DepotId;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(preset.Manifest))
+        {
+            var manifest = lookup.ManifestFor(preset.DepotId);
+            if (manifest.Length > 0)
+            {
+                preset.Manifest = manifest;
+                changed = true;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(preset.BuildId) && lookup.BuildId.Length > 0)
+        {
+            preset.BuildId = lookup.BuildId;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(preset.GameDisplayName) && lookup.AppName.Length > 0)
+        {
+            preset.GameDisplayName = lookup.AppName;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(preset.InstallDir) && lookup.InstallDir.Length > 0)
+        {
+            preset.InstallDir = lookup.InstallDir;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(preset.PlaceholderFileName) && lookup.DefaultExecutable.Length > 0)
+        {
+            preset.PlaceholderFileName = lookup.DefaultExecutable;
+            changed = true;
+        }
+
+        return changed;
     }
 
     /// <summary>
@@ -188,8 +252,14 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             return false;
 
         SelectedPreset = target;
+
+        var enriched = EnrichPresetFromCache(target.Model);
         LoadForm(target.Model);
         OnPropertyChanged(nameof(ResolvedLibraryPath));
+
+        if (enriched)
+            PersistSettings();
+
         return true;
     }
 
@@ -482,6 +552,13 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     [ObservableProperty] private DateTimeOffset? _lastFetchedAt;
 
+    [ObservableProperty] private bool _hasPendingUpdate;
+
+    [ObservableProperty] private string _pendingUpdateText = "";
+
+    /// <summary>同一个 AppID 的自动核对避免并发重复请求。</summary>
+    private string _updateCheckInFlight = "";
+
     public string LastFetchedText => LastFetchedAt is { } at
         ? $"上次更新：{at:yyyy-MM-dd HH:mm}"
         : "尚未获取 SteamDB 数据";
@@ -520,7 +597,14 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     /// 「更新」：强制重新抓取，覆盖本地缓存；若该 AppID 的 ACF 已生成，则用新数据重写一遍。
     /// </summary>
     [RelayCommand]
-    private async Task UpdateAppInfoAsync() => await FetchFromServerAsync(AppId.Trim(), refreshAcf: true);
+    private async Task UpdateAppInfoAsync()
+    {
+        await FetchFromServerAsync(AppId.Trim(), refreshAcf: true);
+
+        // 无论用户是否选择应用，本次提示都已处理。
+        HasPendingUpdate = false;
+        PendingUpdateText = "";
+    }
 
     private bool ValidateAppId(string appId)
     {
@@ -536,8 +620,90 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         return true;
     }
 
-    private async Task FetchFromServerAsync(string appId, bool refreshAcf)
+    /// <summary>
+    /// 打开 manifest 时在后台核对一次服务器数据：只更新缓存与"发现更新"提示，
+    /// 绝不改动表单里的值——是否应用由用户点「更新」决定。
+    /// 失败静默（自动行为不该弹窗打断）。
+    /// </summary>
+    internal async Task CheckForUpdatesAsync()
     {
+        var appId = AppId.Trim();
+        if (appId.Length == 0 || !IsAsciiDigits(appId))
+            return;
+
+        if (_updateCheckInFlight == appId)
+            return;
+
+        _updateCheckInFlight = appId;
+        try
+        {
+            AppLookup? lookup;
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                lookup = await _steamDb.FetchByAppAsync(appId, timeout.Token);
+            }
+            catch
+            {
+                return;
+            }
+
+            if (lookup == null)
+            {
+                LogWarn($"[SteamDB] 自动核对失败（AppID {appId}），继续使用缓存数据");
+                return;
+            }
+
+            var fetchedAt = _clock.GetLocalNow();
+            _cache.Put(new SteamDbCacheEntry(appId, fetchedAt, lookup));
+            LastFetchedAt = fetchedAt;
+
+            var detail = DescribeDifference(lookup);
+            if (detail == null)
+            {
+                HasPendingUpdate = false;
+                PendingUpdateText = "";
+                return;
+            }
+
+            HasPendingUpdate = true;
+            PendingUpdateText = detail;
+            LogInfo($"[SteamDB] 发现更新：{detail}");
+        }
+        finally
+        {
+            _updateCheckInFlight = "";
+        }
+    }
+
+    /// <summary>返回"哪里变了"的中文描述；没有变化返回 null。</summary>
+    private string? DescribeDifference(AppLookup lookup)
+    {
+        var changes = new List<string>();
+
+        var currentBuild = BuildId.Trim();
+        if (lookup.BuildId.Length > 0 && lookup.BuildId != currentBuild)
+            changes.Add($"BuildID {Display(currentBuild)} → {lookup.BuildId}");
+
+        var currentManifest = Manifest.Trim();
+        var newManifest = lookup.ManifestFor(DepotId);
+        if (newManifest.Length > 0 && newManifest != currentManifest)
+            changes.Add($"Manifest {Display(currentManifest)} → {newManifest}");
+
+        return changes.Count == 0
+            ? null
+            : "SteamDB 有更新：" + string.Join("；", changes) + "。点「更新」刷新缓存并重写 ACF。";
+
+        static string Display(string value) => value.Length == 0 ? "空" : value;
+    }
+
+    [RelayCommand]
+    private void DismissPendingUpdate()
+    {
+        HasPendingUpdate = false;
+    }
+
+    private async Task FetchFromServerAsync(string appId, bool refreshAcf)    {
         if (!ValidateAppId(appId))
             return;
 
@@ -734,8 +900,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     // ── 表单/预设同步 ─────────────────────────────────────────────────────────
 
     private void LoadForm(CustomManifestPreset preset)
-    {
-        _suppressRecalculate = true;
+    {        _suppressRecalculate = true;
         _touchedFields.Clear();
 
         // 换了预设，之前那次"已生成"不再适用于当前配置。

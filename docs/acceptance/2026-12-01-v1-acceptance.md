@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 92 | 全绿 |
-| `SteamSideload.App.Tests` | 43 | 全绿 |
-| 合计 | 135 | 全绿 |
+| `SteamSideload.App.Tests` | 50 | 全绿 |
+| 合计 | 142 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -62,6 +62,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | SteamDB 数据本地缓存 | 通过 | 实跑：填入 AppID 3513350 后生成 `config\steamdb-cache.json`（537 B，含 BuildId/Depot/DownloadBytes），日志记录"已更新本地缓存" |
 | ACF 与服务器对齐（TargetBuildID / BytesToDownload） | 单测通过 | `Build_AlignsTargetBuildIdAndDownloadBytesWithServer`、`Update_RefreshesExistingAcfWithServerBuildIdAndBytes` |
 | 「更新」刷新已生成的 ACF | 单测通过 | `Update_RefreshesExistingAcfWithServerBuildIdAndBytes`（备份+覆盖）、`Update_SkipsAcfRefreshWhenNotGeneratedYet` |
+| 打开 manifest 自动补全缓存数据 | 通过 | 实跑截图：仅填了 AppID 的预设，打开后 DepotID/显示名/Manifest/安装目录名/候选全部自动带出，且未覆盖手填的 BuildID |
+| 打开 manifest 自动核对并提示更新 | 通过 | 实跑：日志 `发现更新：BuildID 111 → 26726998`，界面出现「发现更新」InfoBar + 立即更新/忽略 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |
