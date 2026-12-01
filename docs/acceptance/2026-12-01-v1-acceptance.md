@@ -14,7 +14,7 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 76 | 全绿 |
+| `SteamSideload.Core.Tests` | 82 | 全绿 |
 | `SteamSideload.App.Tests` | 37 | 全绿 |
 | 合计 | 119 | 全绿 |
 
