@@ -160,6 +160,9 @@
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Text="BuildID 与 Manifest" Style="{StaticResource SideloadH2}" />
+                        <Button Content="从 SteamDB 自动获取" Margin="0,4,0,8"
+                                IsEnabled="{Binding CanFetch}"
+                                Command="{Binding FetchFromSteamDbCommand}" />
 
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
@@ -200,12 +203,21 @@
                     </StackPanel>
                 </Border>
 
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="生成配置" Padding="20,8"
+                <StackPanel>
+                    <Button Content="生成配置" Padding="20,8" HorizontalAlignment="Stretch"
                             Background="{StaticResource SideloadAccentBrush}" Foreground="White"
                             IsEnabled="{Binding CanGenerate}"
                             Command="{Binding GenerateCommand}" />
-                    <Button Content="保存当前配置" Padding="16,8" Margin="8,0,0,0"
+                    <Button Content="复制启动命令到剪贴板" Padding="16,8" Margin="0,8,0,0"
+                            HorizontalAlignment="Stretch"
+                            IsEnabled="{Binding CanCopyCommand}"
+                            Command="{Binding CopyLaunchCommandCommand}" />
+                    <Button Content="打开游戏启动器" Padding="16,8" Margin="0,8,0,0"
+                            HorizontalAlignment="Stretch"
+                            IsEnabled="{Binding CanOpenLauncher}"
+                            Command="{Binding OpenLauncherCommand}" />
+                    <Button Content="保存当前配置" Padding="16,8" Margin="0,8,0,0"
+                            HorizontalAlignment="Stretch"
                             Command="{Binding SaveCurrentCommand}" />
                 </StackPanel>
             </StackPanel>

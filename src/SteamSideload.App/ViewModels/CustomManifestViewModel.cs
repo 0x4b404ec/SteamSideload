@@ -381,9 +381,151 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
+    [ObservableProperty] private bool _isFetching;
+
+    public bool CanFetch => !IsFetching;
+
+    partial void OnIsFetchingChanged(bool value) => OnPropertyChanged(nameof(CanFetch));
+
+    /// <summary>SteamDB 没有返回可执行文件名时置位，提示用户手填核对。</summary>
+    private bool _steamDbExecutableMissing;
+
+    public bool CanCopyCommand => !string.IsNullOrWhiteSpace(GameExecutablePath);
+
+    public bool CanOpenLauncher => !string.IsNullOrWhiteSpace(LauncherExecutablePath);
+
+    /// <summary>
+    /// 从 steamcmd API 拉取名称 / 安装目录 / 占位文件名 / BuildID / Manifest。
+    /// 已填字段会被覆盖，因此有值时先确认；超时 10 秒后按失败处理并提示手填。
+    /// </summary>
     [RelayCommand]
-    private void BrowseGameExecutable()
+    private async Task FetchFromSteamDbAsync()
     {
+        if (string.IsNullOrWhiteSpace(AppId) || string.IsNullOrWhiteSpace(DepotId))
+        {
+            _dialogs.Info("缺少参数", "请先填写 AppID 和 DepotID，再点获取。");
+            return;
+        }
+
+        if (!IsDigits(AppId) || !IsDigits(DepotId))
+        {
+            _dialogs.Info("参数格式错误", "AppID 和 DepotID 必须为数字。");
+            return;
+        }
+
+        IsFetching = true;
+        LogInfo($"[SteamDB] 查询 AppID={AppId.Trim()} DepotID={DepotId.Trim()}…");
+
+        DepotInfo? info;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            info = await _steamDb.FetchAsync(AppId.Trim(), DepotId.Trim(), timeout.Token);
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+
+        if (info == null)
+        {
+            LogWarn("[SteamDB] 查询失败（网络、超时或该 AppID 无公开数据）");
+            _dialogs.Info("获取失败",
+                $"无法从 SteamDB 获取该 App 的信息。\n\n请确认 AppID/DepotID 正确，或到 https://steamdb.info/app/{AppId.Trim()}/depots/ 手动查询后填写。");
+            return;
+        }
+
+        var overwrites = new List<string>();
+        if (!string.IsNullOrWhiteSpace(info.AppName) && !string.IsNullOrWhiteSpace(DisplayName)) overwrites.Add("显示名称");
+        if (!string.IsNullOrWhiteSpace(info.InstallDir) && !string.IsNullOrWhiteSpace(InstallDir)) overwrites.Add("安装目录名");
+        if (!string.IsNullOrWhiteSpace(info.DefaultExecutable) && !string.IsNullOrWhiteSpace(PlaceholderFileName)) overwrites.Add("占位文件名");
+        if (!string.IsNullOrWhiteSpace(info.BuildId) && !string.IsNullOrWhiteSpace(BuildId)) overwrites.Add("BuildID");
+        if (!string.IsNullOrWhiteSpace(info.Manifest) && !string.IsNullOrWhiteSpace(Manifest)) overwrites.Add("Manifest");
+
+        if (overwrites.Count > 0
+            && !_dialogs.Confirm("覆盖已填写的内容？",
+                $"以下字段已有值，将被 SteamDB 结果覆盖：{string.Join("、", overwrites)}。", "覆盖", "取消"))
+        {
+            LogInfo("[SteamDB] 用户取消覆盖，保留原值");
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(info.AppName)) DisplayName = info.AppName;
+        if (!string.IsNullOrWhiteSpace(info.InstallDir)) InstallDir = info.InstallDir;
+        if (!string.IsNullOrWhiteSpace(info.BuildId)) BuildId = info.BuildId;
+        if (!string.IsNullOrWhiteSpace(info.Manifest)) Manifest = info.Manifest;
+
+        if (!string.IsNullOrWhiteSpace(info.DefaultExecutable))
+        {
+            PlaceholderFileName = info.DefaultExecutable;
+            _steamDbExecutableMissing = false;
+        }
+        else
+        {
+            // 保留用户已填的值，只提示需要人工核对，绝不静默清空。
+            _steamDbExecutableMissing = true;
+            _touchedFields.Add(nameof(PlaceholderFileName));
+        }
+
+        LogInfo($"[SteamDB] 已填充：{info.AppName} / {info.InstallDir} / build {info.BuildId} / manifest {info.Manifest}");
+        Recalculate();
+    }
+
+    /// <summary>把 <c>"&lt;真实exe&gt;" &lt;参数&gt; %command%</c> 放进剪贴板。</summary>
+    [RelayCommand]
+    private void CopyLaunchCommand()
+    {
+        var exe = GameExecutablePath.Trim();
+        if (string.IsNullOrWhiteSpace(exe))
+        {
+            _dialogs.Info("缺少可执行文件", "请先选择真实游戏 exe（不是占位文件）。");
+            return;
+        }
+
+        if (!File.Exists(exe)
+            && !_dialogs.Confirm("路径不存在", $"所指定的可执行文件不存在：\n{exe}\n\n是否仍要生成启动命令？", "继续", "取消"))
+            return;
+
+        var command = LaunchCommandBuilder.Build(exe, LaunchArguments);
+        _clipboard.SetText(command);
+        LogInfo($"[命令] 已复制到剪贴板：{command}");
+    }
+
+    /// <summary>直接打开国服客户端启动器（路径失效时先让用户重选）。</summary>
+    [RelayCommand]
+    private void OpenLauncher()
+    {
+        var path = LauncherExecutablePath.Trim();
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            LogWarn(string.IsNullOrWhiteSpace(path) ? "[启动器] 尚未指定，请选择" : $"[启动器] 路径失效：{path}");
+            var picked = _files.PickExecutable("选择游戏启动器");
+            if (picked == null)
+                return;
+
+            LauncherExecutablePath = picked;
+            path = picked;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(path) ?? string.Empty
+            });
+            LogInfo($"[启动器] 已启动：{path}");
+        }
+        catch (Exception ex)
+        {
+            LogError($"[启动器] 启动失败：{ex.Message}");
+            _dialogs.Info("无法打开启动器", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void BrowseGameExecutable()    {
         var path = _files.PickExecutable("选择游戏可执行文件");
         if (path != null)
             GameExecutablePath = path;
@@ -516,6 +658,8 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         OnPropertyChanged(nameof(CanGenerate));
         OnPropertyChanged(nameof(HasGlobalConfig));
         OnPropertyChanged(nameof(ResolvedLibraryPath));
+        OnPropertyChanged(nameof(CanCopyCommand));
+        OnPropertyChanged(nameof(CanOpenLauncher));
     }
 
     private bool FormEquals(CustomManifestPreset model) =>
@@ -568,6 +712,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(PlaceholderFileName)
             && !PlaceholderNameValidator.TryNormalize(PlaceholderFileName, out _, out var nameError))
             FieldErrors[nameof(PlaceholderFileName)] = nameError;
+        else if (_steamDbExecutableMissing)
+            FieldErrors[nameof(PlaceholderFileName)] =
+                "SteamDB 未返回可执行文件名，请手填并核对（必须与 Steam appinfo 登记的一致）。";
 
         VisibleFieldErrors.Clear();
         foreach (var (field, error) in FieldErrors)
