@@ -40,7 +40,7 @@ public class LaunchOptionsFlowTests : IDisposable
 
     public LaunchOptionsFlowTests()
     {
-        var configDir = Path.Combine(_root.FullName, "userdata", "139765598", "config");
+        var configDir = Path.Combine(_root.FullName, "userdata", "12345678", "config");
         Directory.CreateDirectory(configDir);
         File.WriteAllText(Path.Combine(configDir, "localconfig.vdf"), LocalConfig.Replace("\r\n", "\n"));
     }
@@ -61,7 +61,7 @@ public class LaunchOptionsFlowTests : IDisposable
     {
         SteamInstallPath = _root.FullName,
         DefaultLibraryPath = _root.FullName,
-        SteamId64 = "76561198100031326",   // 对应 userdata\139765598
+        SteamId64 = "76561197972611406",   // 对应 userdata\12345678
         Presets =
         {
             new CustomManifestPreset
@@ -78,7 +78,7 @@ public class LaunchOptionsFlowTests : IDisposable
         }
     };
 
-    private string ConfigPath => Path.Combine(_root.FullName, "userdata", "139765598", "config", "localconfig.vdf");
+    private string ConfigPath => Path.Combine(_root.FullName, "userdata", "12345678", "config", "localconfig.vdf");
 
     [Fact]
     public async Task WritesLaunchOptionsIntoLocalConfig()
@@ -140,7 +140,7 @@ public class LaunchOptionsFlowTests : IDisposable
 
         vm.DetectCommand.Execute(null);
 
-        Assert.Equal("76561198100031326", vm.SteamId64);
+        Assert.Equal("76561197972611406", vm.SteamId64);
         Assert.Contains(dialogs.Infos, i => i.Contains("已校正"));
     }
 }

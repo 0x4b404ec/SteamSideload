@@ -152,8 +152,8 @@ public class LaunchOptionsStoreTests
     [Fact]
     public void SteamUserData_ConvertsBetweenAccountIdAndSteamId64()
     {
-        Assert.Equal("139765598", SteamUserData.ToAccountId("76561198100031326"));
-        Assert.Equal("76561198100031326", SteamUserData.ToSteamId64("139765598"));
+        Assert.Equal("12345678", SteamUserData.ToAccountId("76561197972611406"));
+        Assert.Equal("76561197972611406", SteamUserData.ToSteamId64("12345678"));
         Assert.Null(SteamUserData.ToAccountId("123"));
         Assert.Null(SteamUserData.ToAccountId(""));
     }
@@ -163,7 +163,7 @@ public class LaunchOptionsStoreTests
     {
         using var tmp = new TempDirectory();
         var userdata = Path.Combine(tmp.Path, "userdata");
-        foreach (var (account, hasConfig) in new[] { ("139765598", true), ("1280147404", false), ("not-a-number", true) })
+        foreach (var (account, hasConfig) in new[] { ("12345678", true), ("87654321", false), ("not-a-number", true) })
         {
             var config = Path.Combine(userdata, account, "config");
             Directory.CreateDirectory(config);
@@ -174,8 +174,8 @@ public class LaunchOptionsStoreTests
         var accounts = SteamUserData.FindAccounts(tmp.Path);
 
         var account1 = Assert.Single(accounts);
-        Assert.Equal("139765598", account1.AccountId);
-        Assert.Equal("76561198100031326", account1.SteamId64);
+        Assert.Equal("12345678", account1.AccountId);
+        Assert.Equal("76561197972611406", account1.SteamId64);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class LaunchOptionsStoreTests
     {
         using var tmp = new TempDirectory();
         var userdata = Path.Combine(tmp.Path, "userdata");
-        foreach (var account in new[] { "139765598", "1280147404" })
+        foreach (var account in new[] { "12345678", "87654321" })
         {
             var config = Path.Combine(userdata, account, "config");
             Directory.CreateDirectory(config);
@@ -191,7 +191,7 @@ public class LaunchOptionsStoreTests
         }
 
         // 两个账号：按 SteamID64 精确匹配
-        Assert.Equal("1280147404", SteamUserData.FindAccount(tmp.Path, SteamUserData.ToSteamId64("1280147404"))!.AccountId);
+        Assert.Equal("87654321", SteamUserData.FindAccount(tmp.Path, SteamUserData.ToSteamId64("87654321"))!.AccountId);
         // 配置里的 ID 对不上任何本机账号 → 多账号时返回 null（不猜）
         Assert.Null(SteamUserData.FindAccount(tmp.Path, "76561198000000000"));
     }
