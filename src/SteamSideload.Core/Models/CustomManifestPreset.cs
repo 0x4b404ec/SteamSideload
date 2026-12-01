@@ -17,7 +17,10 @@ public sealed class CustomManifestPreset
     /// <summary>真实游戏 exe 完整路径，用于拼接启动命令。</summary>
     public string GameExecutablePath { get; set; } = "";
 
-    /// <summary>国服游戏启动器 exe 完整路径，用于"打开游戏启动器"。</summary>
+    /// <summary>
+    /// 旧版本的「游戏启动器」路径。界面已移除该功能，字段保留仅为兼容既有 settings.json
+    /// （删掉字段会让旧配置在下次保存时丢失这个值）。
+    /// </summary>
     public string LauncherExecutablePath { get; set; } = "";
 
     /// <summary>启动参数（可空），拼接在 exe 之后、<c>%command%</c> 之前。</summary>

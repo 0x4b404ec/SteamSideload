@@ -198,22 +198,7 @@
                                        Command="{Binding BrowseGameExecutableCommand}" />
                         </Grid>
                         <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
-                                   Text="国服游戏通常填客户端主程序，而不是启动器。" />
-
-                        <TextBlock Text="游戏启动器（可选）" FontWeight="Medium" Margin="0,14,0,6"
-                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ui:TextBox PlaceholderText="…\launcher.exe"
-                                        Text="{Binding LauncherExecutablePath, UpdateSourceTrigger=PropertyChanged}" />
-                            <ui:Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0"
-                                       Command="{Binding BrowseLauncherExecutableCommand}" />
-                        </Grid>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
-                                   Text="多数国服客户端需要先跑启动器更新；该路径可随预设保存。" />
+                                   Text="国服游戏通常填客户端主程序（如 Client-Win64-Shipping.exe）。" />
 
                         <TextBlock Text="启动参数（可选）" FontWeight="Medium" Margin="0,14,0,6"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -230,8 +215,7 @@
                                    Text="{Binding VisibleFieldErrors[PlaceholderFileName]}"
                                    Visibility="{Binding VisibleFieldErrors[PlaceholderFileName], Converter={StaticResource NonEmpty}}" />
                         <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
-                                   Text="必须等于 Steam appinfo 登记的可执行文件名（如 launcher.exe），不是上面那个真实 exe。" />
-                    </StackPanel>
+                                   Text="必须等于 Steam appinfo 登记的可执行文件名（如 launcher.exe），不是上面那个真实 exe。" />                    </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
@@ -258,10 +242,6 @@
                                HorizontalAlignment="Stretch"
                                IsEnabled="{Binding CanCopyCommand}"
                                Command="{Binding CopyLaunchCommandCommand}" />
-                    <ui:Button Content="打开游戏启动器" Padding="16,10" Margin="0,8,0,0"
-                               HorizontalAlignment="Stretch"
-                               IsEnabled="{Binding CanOpenLauncher}"
-                               Command="{Binding OpenLauncherCommand}" />
                     <ui:Button Content="写入 Steam 启动选项" Padding="16,10" Margin="0,8,0,0"
                                HorizontalAlignment="Stretch"
                                ToolTip="直接写进 Steam 的 localconfig.vdf，免去手动粘贴；需要先完全退出 Steam"

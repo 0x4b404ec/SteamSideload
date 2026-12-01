@@ -17,12 +17,11 @@
 
 **v1 做**
 
-- 自定义 Manifest 表单：AppID / DepotID / 显示名称 / 安装目录名 / 语言 / 真实游戏 exe / 游戏启动器 exe / 启动参数 / Steam 占位文件名 / BuildID / Manifest
+- 自定义 Manifest 表单：AppID / DepotID / 显示名称 / 安装目录名 / 语言 / 真实游戏 exe / 启动参数 / Steam 占位文件名 / BuildID / Manifest
 - 预设管理：新建、另存为、重命名、删除、切换时脏检查
 - 从 `api.steamcmd.net` 一键填充 AppID/DepotID 对应的名称、安装目录、占位文件名、BuildID、Manifest
 - 生成 `appmanifest_<AppID>.acf` + 占位可执行文件（支持子目录占位），覆盖前自动备份
 - 复制启动命令 `"<exe>" <参数> %command%` 到剪贴板
-- 打开游戏启动器
 - 设置页：Steam 安装路径、默认库路径、SteamID64
 - 本次会话日志区 + 落盘日志文件
 
@@ -40,7 +39,6 @@
 |---|---|
 | 占位可执行文件 | `common\<安装目录名>\<占位文件名>` 下的空文件。Steam 靠它判断"已安装"，实际不会被执行 |
 | 真实游戏 exe | 用户本机已安装的游戏主程序，写进启动选项，Steam 启动时替换掉占位文件 |
-| 启动器 exe | 国服游戏常见的前置程序（先更新再启动游戏），用于"打开游戏启动器"按钮 |
 | 库路径 | 含 `steamapps` 子目录的 Steam 库根目录，ACF 写在其 `steamapps` 下 |
 
 ## 4. 用户流程
@@ -121,7 +119,7 @@ public sealed class CustomManifestPreset
     public string GameDisplayName { get; set; } = "";
     public string InstallDir { get; set; } = "";
     public string GameExecutablePath { get; set; } = "";    // 真实游戏 exe，进启动命令
-    public string LauncherExecutablePath { get; set; } = ""; // 启动器 exe，"打开启动器"用
+    public string LauncherExecutablePath { get; set; } = ""; // 旧字段：界面已移除，仅为兼容旧配置保留
     public string LaunchArguments { get; set; } = "";        // 可选，-krqlv=uhd 之类
     public string PlaceholderFileName { get; set; } = "";    // 相对 common\<安装目录名>
     public string Language { get; set; } = "schinese";
@@ -367,7 +365,6 @@ Generate()
 | BuildID | 非空、纯 ASCII 数字 | 字段下方红字 |
 | Manifest | 非空、纯 ASCII 数字（gid 为 19 位整数） | 字段下方红字 |
 | 真实游戏 exe | 非空；不存在时允许继续但要求确认 | 确认弹窗 |
-| 启动器 exe | 可空；非空且不存在时"打开启动器"按钮禁用 | 按钮提示 |
 | 库路径 | 目录存在且含 `steamapps` | 顶部 InfoBar |
 | SteamID64 | 17 位数字 | 顶部 InfoBar |
 
@@ -397,10 +394,10 @@ Generate()
 2. 顶部 InfoBar：全局配置缺失时显示
 3. 预设卡片：下拉 + 新建 / 另存为 / 重命名 / 删除；下拉项显示名称
 4. 游戏标识卡片：AppID、DepotID、显示名称、安装目录名、语言（下拉：`schinese / tchinese / english / japanese / koreana`，默认 `schinese`）
-5. 可执行文件卡片：真实 exe（浏览/清除）、启动器 exe（浏览/清除/打开）、启动参数、Steam 占位文件名
+5. 可执行文件卡片：真实 exe（浏览/清除）、启动参数、Steam 占位文件名
 6. BuildID / Manifest 卡片：获取按钮 + 两个输入框
 7. 目标库：只读显示"本预设将写入：`D:\SteamLibrary`"，带"改用其他库"链接
-8. 操作区：生成配置（主按钮）/ 复制启动命令 / 打开游戏启动器 / 保存
+8. 操作区：生成配置（主按钮）/ 复制启动命令 / 写入 Steam 启动选项
 9. 日志卡片：等宽字体、自动滚到底、清空按钮
 
 ### 11.2 设置页
