@@ -1,0 +1,21 @@
+## Build results
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+## Test results
+TestResults/
+*.trx
+*.coverage
+
+## Tooling
+.superpowers/
+.idea/
+.vscode/
+
+## Local artifacts
+docs/**/screenshots/*.png
+*.log

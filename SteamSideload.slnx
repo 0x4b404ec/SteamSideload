@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SteamSideload.App/SteamSideload.App.csproj" />
+    <Project Path="src/SteamSideload.Core/SteamSideload.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SteamSideload.Core.Tests/SteamSideload.Core.Tests.csproj" />
+  </Folder>
+</Solution>
