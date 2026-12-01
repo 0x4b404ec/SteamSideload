@@ -35,11 +35,20 @@
 - 已安装 Steam 客户端，且目标游戏的国服客户端已装好
 - **程序需要放在可写目录**（配置写在 `<程序目录>\config\settings.json`；装在 `Program Files` 下且不提权会保存失败）
 
-## 配置文件
+## 配置文件与日志
 
-- 位置：`<程序目录>\config\settings.json`（首次保存时自动建 `config` 文件夹），随程序走，整个文件夹拷走即可带走配置
-- 旧版本存在 `%LOCALAPPDATA%\SteamSideload\settings.json` 的配置，会在首次启动时自动复制到新位置一次（旧文件保留）
-- 日志仍写在 `%LOCALAPPDATA%\SteamSideload\logs`
+程序产生的所有文件都在自身目录（整个文件夹拷走即可带走全部状态）：
+
+```
+SteamSideload\
+├─ SteamSideload.exe
+├─ config\settings.json      ← 全局设置 + 所有 manifest（首次保存时创建）
+└─ logs\app-yyyyMMdd.log     ← 按天日志，保留 7 天
+```
+
+- 旧版本在 `%LOCALAPPDATA%\SteamSideload\settings.json` 的配置，会在首次启动时自动复制到 `config\` 一次（旧文件保留）
+- 旧日志不会迁移，需要的话手动拷到 `logs\` 即可
+- 写入 Steam 库的文件（`appmanifest_*.acf`、占位 exe、`.bak` 备份）属于生成结果，仍按 Steam 库位置存放，不会进程序目录
 
 ## 常见问题
 

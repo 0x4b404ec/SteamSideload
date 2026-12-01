@@ -5,6 +5,7 @@ namespace SteamSideload.Core.Services;
 
 /// <summary>
 /// 会话日志：内存集合（界面直接绑定）+ 按天落盘的文本文件。
+/// 文件和配置一样放在程序目录下，整个文件夹可整体带走。
 /// 写盘失败只吞掉异常——日志本身不能成为崩溃源。
 /// </summary>
 public sealed class LogSink : ILogSink
@@ -15,7 +16,7 @@ public sealed class LogSink : ILogSink
     private readonly TimeProvider _clock;
     private readonly int _retentionDays;
 
-    /// <param name="logDirectory">日志目录；默认 <c>%LOCALAPPDATA%\SteamSideload\logs</c>。</param>
+    /// <param name="logDirectory">日志目录；默认 <c>&lt;程序目录&gt;\logs</c>。</param>
     /// <param name="clock">时间源；决定文件名与行时间戳，测试可注入。</param>
     /// <param name="retentionDays">保留天数，启动时清理更早的日志。</param>
     public LogSink(string? logDirectory = null, TimeProvider? clock = null, int retentionDays = 7)
@@ -26,6 +27,9 @@ public sealed class LogSink : ILogSink
 
         PurgeOldLogs();
     }
+
+    /// <summary>日志目录的绝对路径，供界面/错误提示展示。</summary>
+    public string DirectoryPath => _directory;
 
     /// <summary>本次会话的全部日志行，最近的在末尾。</summary>
     public ObservableCollection<string> Lines { get; } = new();
@@ -75,5 +79,5 @@ public sealed class LogSink : ILogSink
     }
 
     private static string DefaultDirectory() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SteamSideload", "logs");
+        Path.Combine(AppContext.BaseDirectory, "logs");
 }

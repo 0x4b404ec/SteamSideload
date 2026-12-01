@@ -36,6 +36,14 @@ public class LogSinkTests
     }
 
     [Fact]
+    public void DefaultDirectory_IsLogsFolderUnderProgramDirectory()
+    {
+        var sink = new LogSink();
+
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "logs"), sink.DirectoryPath);
+    }
+
+    [Fact]
     public void WritesToDailyFileAndDeletesOldLogs()
     {
         using var tmp = new TempDirectory();

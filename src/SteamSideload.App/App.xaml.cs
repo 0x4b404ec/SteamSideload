@@ -39,18 +39,16 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Services.Log.Error($"界面线程未处理异常：{e.Exception}");
+
+        var logDirectory = (Services.Log as LogSink)?.DirectoryPath
+                           ?? Path.Combine(AppContext.BaseDirectory, "logs");
+
         MessageBox.Show(
-            $"程序遇到未处理的错误，操作已中断。\n\n{e.Exception.Message}\n\n日志：{LogSinkLocation()}",
+            $"程序遇到未处理的错误，操作已中断。\n\n{e.Exception.Message}\n\n日志：{logDirectory}",
             "Steam 侧载助手",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
 
         e.Handled = true;
     }
-
-    private static string LogSinkLocation() =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SteamSideload",
-            "logs");
 }

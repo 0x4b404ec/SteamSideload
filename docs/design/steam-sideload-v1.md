@@ -406,7 +406,7 @@ Generate()
 
 ## 12. 日志与异常
 
-- `LogSink`：内存 `ObservableCollection<string>`（UI 绑定），同时追加到 `%LOCALAPPDATA%\SteamSideload\logs\app-yyyyMMdd.log`（按天，保留 7 天）。
+- `LogSink`：内存 `ObservableCollection<string>`（UI 绑定），同时追加到 `<程序目录>\logs\app-yyyyMMdd.log`（按天，保留 7 天）。
 - 全局兜底：`AppDomain.UnhandledException` + `DispatcherUnhandledException` → 写 `crash-yyyyMMdd-HHmmss.log` 并弹一次错误框，不重复弹。
 - 日志格式：`[HH:mm:ss] [级别] 消息`，级别 `INFO/WARN/ERROR`。
 

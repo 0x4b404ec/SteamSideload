@@ -57,6 +57,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 滚轮滚动（页面内不再套 ScrollViewer） | 通过 | 向窗口发送 4 次 `WM_MOUSEWHEEL` 后截图：内容整体上移、右侧滚动条出现 |
 | 弹窗外观（FluentWindow + 标题栏 + Mica） | 通过 | 渲染截图：深色背景、自带标题栏与关闭按钮；另有结构断言（类型/背景/标题栏/内容行） |
 | 配置位置改为程序目录 `config\` | 通过 | 实跑后生成 `…\bin\Debug\net8.0-windows\config\settings.json`，日志记录"已把旧配置迁移到程序目录" |
+| 全部自有文件都在程序目录 | 通过 | 实跑与发布版均在程序目录下生成 `config\settings.json` 与 `logs\app-yyyyMMdd.log`；Steam 库内的 ACF/占位/备份按设计留在 Steam 库 |
 | 配置目录不可写时的提示 | 单测通过 | `Save_ExplainsWhenDirectoryIsNotWritable`（Core）与 `ConfigStorageFailureTests`（App，只提示一次） |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
