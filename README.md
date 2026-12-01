@@ -63,42 +63,6 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 **路径里带中文或空格**
 程序会自动给启动命令整体加引号，无需手动处理。
 
-## 开发
-
-```powershell
-dotnet build                    # 编译
-dotnet test                     # 186 个单测
-dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
-
-# 重新生成图标（换掉 assets\icon-source.png 后执行）
-dotnet run --project tools\IconBuilder
-```
-
-图标：`assets\icon-source.png`（手绘原图）经 `tools\IconBuilder` 生成
-`assets\app.ico`（16/24/32/48/64/128/256）与 `assets\app-titlebar.png`（标题栏 16px）。
-≥48px 用完整画面，≤32px 裁到"耳朵 + 脸"，16/24 再收紧一档。
-结构：
-
-```
-src/SteamSideload.Core   # 业务层，零 UI 依赖（ACF 生成、写入、Steam 探测、SteamDB、持久化、日志）
-src/SteamSideload.App    # WPF + WPF UI（FluentWindow/NavigationView）+ CommunityToolkit.Mvvm
-tests/                   # Core 单测 + App 视图模型单测与 XAML 冒烟
-docs/                    # 设计文档、实现计划、验收记录
-```
-
-## 发版
-
-版本号只由 tag 决定（`Directory.Build.props` 里的 `0.1.0` 只在本地开发时用）：
-
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-推上去后 `.github/workflows/release.yml` 在 `windows-latest` 上跑 186 个测试 → 打两个包 → 创建 Release。
-测试不过就终止，不会发出半成品；失败可在 Actions 页面直接 Re-run，不必重新打 tag。
-tag 带预发布标识（如 `v0.2.0-beta1`）会标成 Pre-release。
-
 ## 免责声明
 
 本工具仅修改本机 Steam 客户端的数据文件，用于个人使用；不提供、不分发任何游戏内容，不绕过任何 DRM 或反作弊。使用产生的任何后果由使用者自负，请支持正版。
