@@ -40,6 +40,16 @@ public class UiSmokeTests
 
         Assert.NotNull(manifest.Content);
         Assert.Single(manifest.ViewModel.Presets);
+
+        // 弹窗必须和主窗口同一套外观（FluentWindow + 标题栏 + Mica），不能是裸 Window。
+        var body = new System.Windows.Controls.TextBlock { Text = "内容" };
+        var dialog = Infrastructure.DialogService.CreateWindow("测试标题", body);
+        Assert.IsType<Wpf.Ui.Controls.FluentWindow>(dialog);
+        Assert.Equal(Wpf.Ui.Controls.WindowBackdropType.Mica, ((Wpf.Ui.Controls.FluentWindow)dialog).WindowBackdropType);
+        var dialogGrid = Assert.IsType<System.Windows.Controls.Grid>(dialog.Content);
+        var titleBar = Assert.IsType<Wpf.Ui.Controls.TitleBar>(dialogGrid.Children[0]);
+        Assert.Equal("测试标题", titleBar.Title);
+        Assert.Same(body, dialogGrid.Children[1]);
     });
 
     /// <summary>

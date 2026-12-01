@@ -17,4 +17,8 @@
     <ProjectReference Include="..\SteamSideload.Core\SteamSideload.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SteamSideload.App.Tests" />
+  </ItemGroup>
+
 </Project>

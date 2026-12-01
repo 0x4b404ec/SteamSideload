@@ -5,7 +5,9 @@ using System.Windows.Controls;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using UiButton = Wpf.Ui.Controls.Button;
 using UiTextBox = Wpf.Ui.Controls.TextBox;
+using UiTitleBar = Wpf.Ui.Controls.TitleBar;
 using ControlAppearance = Wpf.Ui.Controls.ControlAppearance;
+using WindowBackdropType = Wpf.Ui.Controls.WindowBackdropType;
 using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace SteamSideload.App.Infrastructure;
@@ -21,28 +23,28 @@ public interface IDialogService
 }
 
 /// <summary>
-/// 基于 WPF UI 的对话框实现。确认框与输入框都是 FluentWindow，
-/// 且默认焦点落在「取消」上——这些确认通向覆盖用户真实文件，回车不能等于同意。
+/// 弹窗一律用 FluentWindow + WPF UI 控件，跟主窗口同一套外观：
+/// 自带标题栏、Mica 背景、主题令牌配色，跟随系统深浅色。
+/// 确认框与输入框的默认焦点都在"取消"上——这些确认通向覆盖用户真实文件。
 /// </summary>
 public sealed class DialogService : IDialogService
 {
     public void Info(string title, string message)
     {
-        var body = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 };
         var ok = new UiButton
         {
             Content = "确定",
             Appearance = ControlAppearance.Primary,
-            IsDefault = true,
             MinWidth = 96,
+            IsDefault = true,
             HorizontalAlignment = HorizontalAlignment.Right
         };
 
-        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
-        panel.Children.Add(body);
-        panel.Children.Add(ok);
+        var body = new StackPanel { Margin = new Thickness(24, 20, 24, 24), MinWidth = 320 };
+        body.Children.Add(Message(message));
+        body.Children.Add(ok);
 
-        var window = CreateWindow(title, panel);
+        var window = CreateWindow(title, body);
         ok.Click += (_, _) => window.DialogResult = true;
         window.ShowDialog();
     }
@@ -50,8 +52,6 @@ public sealed class DialogService : IDialogService
     public bool Confirm(string title, string message, string primaryText = "确定", string closeText = "取消")
     {
         var confirmed = false;
-
-        var body = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 };
 
         var primary = new UiButton
         {
@@ -78,11 +78,11 @@ public sealed class DialogService : IDialogService
         buttons.Children.Add(primary);
         buttons.Children.Add(close);
 
-        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
-        panel.Children.Add(body);
-        panel.Children.Add(buttons);
+        var body = new StackPanel { Margin = new Thickness(24, 20, 24, 24), MinWidth = 320 };
+        body.Children.Add(Message(message));
+        body.Children.Add(buttons);
 
-        var window = CreateWindow(title, panel);
+        var window = CreateWindow(title, body);
         primary.Click += (_, _) =>
         {
             confirmed = true;
@@ -126,12 +126,16 @@ public sealed class DialogService : IDialogService
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
 
-        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
-        panel.Children.Add(new TextBlock { Text = "名称" });
-        panel.Children.Add(input);
-        panel.Children.Add(buttons);
+        var body = new StackPanel { Margin = new Thickness(24, 20, 24, 24), MinWidth = 320 };
+        body.Children.Add(new TextBlock
+        {
+            Text = "名称",
+            Foreground = (System.Windows.Media.Brush)Application.Current.Resources["TextFillColorPrimaryBrush"]
+        });
+        body.Children.Add(input);
+        body.Children.Add(buttons);
 
-        var window = CreateWindow(title, panel);
+        var window = CreateWindow(title, body);
         ok.Click += (_, _) => window.DialogResult = true;
         input.Loaded += (_, _) =>
         {
@@ -142,14 +146,51 @@ public sealed class DialogService : IDialogService
         return window.ShowDialog() == true ? input.Text : null;
     }
 
-    private static FluentWindow CreateWindow(string title, UIElement content) => new()
+    private static TextBlock Message(string text) => new()
     {
-        Title = title,
-        Content = content,
-        SizeToContent = SizeToContent.WidthAndHeight,
-        ResizeMode = ResizeMode.NoResize,
-        WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        Owner = Application.Current?.MainWindow,
-        ShowInTaskbar = false
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        MaxWidth = 560,
+        Foreground = (System.Windows.Media.Brush)Application.Current.Resources["TextFillColorPrimaryBrush"]
     };
+
+    /// <summary>弹窗外壳工厂。做成 internal 便于测试断言"弹窗用的是同一套外观"。</summary>
+    internal static FluentWindow CreateWindow(string title, UIElement body)
+    {
+        var window = new FluentWindow
+        {
+            Title = title,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false,
+            WindowBackdropType = WindowBackdropType.Mica,
+            ExtendsContentIntoTitleBar = true
+        };
+
+        // 构造出的第一个窗口会被 WPF 自动设为 Application.MainWindow；
+        // 因此 Owner 必须在构造之后再设置，并且排除自身。
+        var owner = Application.Current?.MainWindow;
+        if (owner != null && !ReferenceEquals(owner, window))
+            window.Owner = owner;
+
+        var grid = new Grid();
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var bar = new UiTitleBar
+        {
+            Title = title,
+            ShowMinimize = false,
+            ShowMaximize = false
+        };
+        Grid.SetRow(bar, 0);
+        grid.Children.Add(bar);
+
+        Grid.SetRow(body, 1);
+        grid.Children.Add(body);
+
+        window.Content = grid;
+        return window;
+    }
 }

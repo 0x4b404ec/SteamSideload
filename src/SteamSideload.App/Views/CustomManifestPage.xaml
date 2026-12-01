@@ -11,8 +11,8 @@
         <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="24,16,24,24">
+    <!-- 外层 NavigationView 已经提供滚动容器：页面里再套 ScrollViewer 会拿到无限高度，滚不动 -->
+    <Grid Margin="24,16,24,24">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="440" />
                 <ColumnDefinition Width="340" />
@@ -285,5 +285,4 @@
                 </Border>
             </StackPanel>
         </Grid>
-    </ScrollViewer>
 </Page>

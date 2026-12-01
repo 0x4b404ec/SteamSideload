@@ -24,6 +24,29 @@ public partial class CustomManifestPage : Page
 
         _viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         Unloaded += (_, _) => _viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
+
+        Loaded += (_, _) => Dispatcher.BeginInvoke(new Action(DumpLayout));
+    }
+
+    private void DumpLayout()
+    {
+        if (_viewModel.Log is not Core.Services.ILogSink log)
+            return;
+
+        log.Info($"[布局] pageHeight={ActualHeight:F0}");
+
+        // 找最近的祖先 ScrollViewer，确认外层滚动容器是否真的有可滚动范围。
+        DependencyObject? node = this;
+        while (node != null)
+        {
+            if (node is ScrollViewer viewer)
+            {
+                log.Info($"[布局] scroller viewport={viewer.ViewportHeight:F0} extent={viewer.ExtentHeight:F0} scrollable={viewer.ScrollableHeight:F0} bars={viewer.VerticalScrollBarVisibility}");
+                break;
+            }
+
+            node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+        }
     }
 
     public CustomManifestViewModel ViewModel => _viewModel;

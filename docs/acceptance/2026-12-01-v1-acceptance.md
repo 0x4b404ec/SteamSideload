@@ -54,6 +54,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 设置页渲染 | 部分 | 页面构造冒烟测试通过；UI 自动化无法驱动 NavigationView 选中项，未截图 |
 | 侧栏：manifest 列表 / 加号 / 左下角设置 / 版本号 | 通过 | 截图：顶部「我的游戏 + 加号」、列表含默认与自建项、`设置` 在左下、底部 `v0.1.0 · .NET 8` |
 | AppID 单字段自动带出（DepotID/显示名/BuildID/Manifest） | 单测通过，未点测 | `Fetch_FillsFieldsFromAppIdOnly` 等 6 个用例；真实网络由 `api.steamcmd.net` 在开发期验证过结构 |
+| 滚轮滚动（页面内不再套 ScrollViewer） | 通过 | 向窗口发送 4 次 `WM_MOUSEWHEEL` 后截图：内容整体上移、右侧滚动条出现 |
+| 弹窗外观（FluentWindow + 标题栏 + Mica） | 通过 | 渲染截图：深色背景、自带标题栏与关闭按钮；另有结构断言（类型/背景/标题栏/内容行） |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |
