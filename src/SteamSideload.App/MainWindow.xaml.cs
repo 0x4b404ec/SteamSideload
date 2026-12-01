@@ -2,12 +2,14 @@ using System.Windows;
 using System.Windows.Controls;
 
 using SteamSideload.App.Infrastructure;
+using SteamSideload.App.Views;
 
 namespace SteamSideload.App;
 
 public partial class MainWindow : Window
 {
     private readonly AppServices _services;
+    private SettingsView? _settingsView;
 
     public MainWindow(AppServices services)
     {
@@ -30,20 +32,19 @@ public partial class MainWindow : Window
 
     private void ShowPage(NavPage page)
     {
-        ContentHost.Content = page == NavPage.Settings
-            ? BuildSettingsPlaceholder()
-            : BuildManifestPlaceholder();
+        // 视图按需创建并缓存：自定义页有较重的表单状态，反复切页不应丢输入。
+        ContentHost.Content = page switch
+        {
+            NavPage.Settings => _settingsView ??= new SettingsView(_services),
+            _ => BuildManifestPlaceholder()
+        };
     }
 
-    // Task 14 / Task 15 会把这两个占位替换成真实视图。
-    private static UIElement BuildSettingsPlaceholder() => Placeholder("设置（Task 14 实现）");
-
-    private static UIElement BuildManifestPlaceholder() => Placeholder("自定义 Manifest（Task 15 实现）");
-
-    private static UIElement Placeholder(string text) =>
+    // Task 15 会替换成真实的 CustomManifestView。
+    private static UIElement BuildManifestPlaceholder() =>
         new TextBlock
         {
-            Text = text,
+            Text = "自定义 Manifest（Task 15 实现）",
             Margin = new Thickness(24),
             FontSize = 14,
             Foreground = System.Windows.Media.Brushes.Gray

@@ -4,6 +4,7 @@
     <Project Path="src/SteamSideload.Core/SteamSideload.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SteamSideload.App.Tests/SteamSideload.App.Tests.csproj" />
     <Project Path="tests/SteamSideload.Core.Tests/SteamSideload.Core.Tests.csproj" />
   </Folder>
 </Solution>
