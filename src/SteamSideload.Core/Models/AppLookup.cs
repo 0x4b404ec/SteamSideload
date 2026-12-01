@@ -53,7 +53,8 @@ public sealed record AppLookup(
     string InstallDir,
     string DefaultExecutable,
     string BuildId,
-    IReadOnlyList<DepotCandidate> Depots)
+    IReadOnlyList<DepotCandidate> Depots,
+    string ClientIconHash = "")
 {
     /// <summary>自动选中的 depot；没有候选时为 null。</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -15,7 +15,7 @@ public class SteamDbClientTests
     /// <summary>半条命 2 的真实结构：221 主内容 / 222 Windows / 231 简中 / 228989 共享运行库。</summary>
     private const string HalfLife2 = """
         {"status":"success","data":{"220":{
-          "common":{"name":"Half-Life 2"},
+          "common":{"name":"Half-Life 2","clienticon":"324b323045b09bace182f928f4104dfcd93cb7f3"},
           "config":{"installdir":"Half-Life 2","launch":{"0":{"executable":"hl2.exe"}}},
           "depots":{"branches":{"public":{"buildid":"19307283"}},
             "228989":{"manifests":{"public":{"gid":"1","size":"0"}}},
@@ -35,6 +35,14 @@ public class SteamDbClientTests
         Assert.Equal("Half-Life 2", lookup.InstallDir);
         Assert.Equal("hl2.exe", lookup.DefaultExecutable);
         Assert.Equal("19307283", lookup.BuildId);
+    }
+
+    [Fact]
+    public async Task FetchByApp_ReadsClientIconHash()
+    {
+        var lookup = await Client(HalfLife2).FetchByAppAsync("220", default);
+
+        Assert.Equal("324b323045b09bace182f928f4104dfcd93cb7f3", lookup!.ClientIconHash);
     }
 
     [Fact]

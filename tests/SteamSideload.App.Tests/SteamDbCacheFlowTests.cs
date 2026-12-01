@@ -284,6 +284,52 @@ public class SteamDbCacheFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task Update_RequestsGameIconWithClientIconHash()
+    {
+        var icons = new FakeGameIconCache { NextPath = @"C:\icons\4162040.jpg" };
+        var lookup = Lookup("Zenless Zone Zero", "26537137", "4369774232959751264") with
+        {
+            ClientIconHash = "ff5f5a2eb168b2f1fa7c657f07af0871ba2fbf82",
+            Depots = new[]
+            {
+                new DepotCandidate("4162041", 84_532_043_848, "", "windows", "4369774232959751264", 82_305_688_096)
+            }
+        };
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(lookup),
+            icons: icons);
+        vm.LoadSettings();
+        vm.AppId = "4162040";
+
+        var iconEvents = new List<(string AppId, string Path)>();
+        vm.IconAvailable += (appId, path) => iconEvents.Add((appId, path));
+
+        await vm.UpdateAppInfoCommand.ExecuteAsync(null);
+
+        Assert.Equal("4162040", icons.LastAppId);
+        Assert.Equal("ff5f5a2eb168b2f1fa7c657f07af0871ba2fbf82", icons.LastHash);
+        Assert.Single(iconEvents);
+        Assert.Equal(@"C:\icons\4162040.jpg", iconEvents[0].Path);
+    }
+
+    [Fact]
+    public async Task Icon_IsNotRequestedWhenCacheHasNoHash()
+    {
+        var icons = new FakeGameIconCache { NextPath = null };
+        var vm = CustomManifestViewModelTests.NewVm(
+            store: new FakeStore(Settings(_library.Path)),
+            steamDb: new FakeSteamDb(Lookup("Wuthering Waves", "1", "2")),
+            icons: icons);
+        vm.LoadSettings();
+        vm.AppId = "3513350";
+
+        await vm.UpdateAppInfoCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, icons.EnsureCount);
+    }
+
+    [Fact]
     public void SwitchingPreset_LoadsCachedDepotCandidatesWithoutOverwritingForm()
     {
         var settings = Settings(_library.Path);

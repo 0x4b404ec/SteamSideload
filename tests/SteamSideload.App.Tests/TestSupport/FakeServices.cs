@@ -84,6 +84,31 @@ public sealed class FakeSteamDbCache : ISteamDbCache
     }
 }
 
+public sealed class FakeGameIconCache : IGameIconCache
+{
+    private readonly Dictionary<string, string> _local = new();
+
+    public string? NextPath { get; set; }
+    public string? LastAppId { get; private set; }
+    public string? LastHash { get; private set; }
+    public int EnsureCount { get; private set; }
+
+    public string? TryGetLocal(string appId, string iconHash) =>
+        _local.TryGetValue($"{appId}:{iconHash}", out var path) ? path : null;
+
+    public Task<string?> EnsureAsync(string appId, string iconHash, CancellationToken ct)
+    {
+        EnsureCount++;
+        LastAppId = appId;
+        LastHash = iconHash;
+
+        if (NextPath != null)
+            _local[$"{appId}:{iconHash}"] = NextPath;
+
+        return Task.FromResult(NextPath);
+    }
+}
+
 public sealed class FakeClipboard : IClipboardService
 {
     public string? Text { get; private set; }

@@ -10,6 +10,7 @@ namespace SteamSideload.Core.Tests.TestSupport;
 public sealed class StubHandler : HttpMessageHandler
 {
     private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
+    private int _callCount;
 
     public StubHandler(HttpStatusCode code, string body)
         : this(_ => new HttpResponseMessage(code)
@@ -21,6 +22,11 @@ public sealed class StubHandler : HttpMessageHandler
 
     public StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) => _responder = responder;
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-        Task.FromResult(_responder(request));
+    public int CallCount => _callCount;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _callCount);
+        return Task.FromResult(_responder(request));
+    }
 }

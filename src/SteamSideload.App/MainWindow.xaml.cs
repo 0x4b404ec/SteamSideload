@@ -32,7 +32,7 @@ public partial class MainWindow : FluentWindow
         _manifestViewModel = new CustomManifestViewModel(
             services.Settings, services.Dialogs, services.Files, services.ClipboardService,
             services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
-            services.Cache, services.Log, services.Clock);
+            services.Cache, services.Icons, services.Log, services.Clock);
         _manifestViewModel.LoadSettings();
 
         _manifestPage = new CustomManifestPage(_manifestViewModel);
@@ -53,6 +53,7 @@ public partial class MainWindow : FluentWindow
 
         _manifestViewModel.Presets.CollectionChanged += (_, _) => RebuildSidebar();
         _manifestViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _manifestViewModel.IconAvailable += OnIconAvailable;
         CustomManifestPage.NavigateToSettings += () => NavigateTo(typeof(SettingsPage));
 
         RebuildSidebar();
@@ -104,7 +105,64 @@ public partial class MainWindow : FluentWindow
         };
 
         item.Click += (_, _) => SelectPreset(preset);
+        _ = ApplyIconAsync(item, preset);
         return item;
+    }
+
+    /// <summary>有缓存的游戏图标就换成它，取不到保留默认文档图标。</summary>
+    private async Task ApplyIconAsync(NavigationViewItem item, PresetItemViewModel preset)
+    {
+        var appId = preset.Model.AppId;
+        if (string.IsNullOrWhiteSpace(appId))
+            return;
+
+        string? path;
+        try
+        {
+            path = await _manifestViewModel.GetIconPathAsync(appId);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (path != null)
+            await Dispatcher.InvokeAsync(() => SetItemIcon(item, path));
+    }
+
+    private static void SetItemIcon(NavigationViewItem item, string path)
+    {
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+
+            item.Icon = new ImageIcon { Source = bitmap };
+        }
+        catch
+        {
+            // 图片损坏时保持默认图标即可。
+        }
+    }
+
+    private void OnIconAvailable(string appId, string path)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            foreach (var item in RootNavigation.MenuItems.OfType<NavigationViewItem>())
+            {
+                if (item.Tag is PresetItemViewModel preset
+                    && string.Equals(preset.Model.AppId.Trim(), appId, StringComparison.Ordinal))
+                {
+                    SetItemIcon(item, path);
+                    break;
+                }
+            }
+        });
     }
 
     private NavigationViewItem? FindItem(PresetItemViewModel? preset) =>

@@ -36,6 +36,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     private readonly ISteamProcessGuard _steamGuard;
     private readonly ISteamDbClient _steamDb;
     private readonly ISteamDbCache _cache;
+    private readonly IGameIconCache _icons;
     private readonly ILogSink _log;
     private readonly TimeProvider _clock;
 
@@ -68,6 +69,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         ISteamProcessGuard steamGuard,
         ISteamDbClient steamDb,
         ISteamDbCache cache,
+        IGameIconCache icons,
         ILogSink log,
         TimeProvider clock)
     {
@@ -80,6 +82,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         _steamGuard = steamGuard;
         _steamDb = steamDb;
         _cache = cache;
+        _icons = icons;
         _log = log;
         _clock = clock;
 
@@ -593,6 +596,39 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         await FetchFromServerAsync(appId, refreshAcf: false);
     }
 
+    /// <summary>图标下载完成时通知（appId, 本地路径），供侧栏即时更新。</summary>
+    public event Action<string, string>? IconAvailable;
+
+    /// <summary>
+    /// 取某个 AppID 的游戏图标本地路径：已缓存直接返回，否则后台下载。
+    /// 没有缓存数据或没有 clienticon 时返回 null（调用方用默认图标）。
+    /// </summary>
+    internal async Task<string?> GetIconPathAsync(string appId)
+    {
+        var app = (appId ?? "").Trim();
+        if (app.Length == 0)
+            return null;
+
+        var hash = _cache.TryGet(app)?.Lookup.ClientIconHash;
+        if (string.IsNullOrWhiteSpace(hash))
+            return null;
+
+        var local = _icons.TryGetLocal(app, hash);
+        if (local != null)
+            return local;
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var path = await _icons.EnsureAsync(app, hash, timeout.Token);
+
+        if (path != null)
+            IconAvailable?.Invoke(app, path);
+
+        return path;
+    }
+
+    /// <summary>后台抓一次图标，失败只记日志。</summary>
+    private void RequestIcon(string appId) => _ = GetIconPathAsync(appId);
+
     /// <summary>
     /// 「更新」：强制重新抓取，覆盖本地缓存；若该 AppID 的 ACF 已生成，则用新数据重写一遍。
     /// </summary>
@@ -656,6 +692,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
             var fetchedAt = _clock.GetLocalNow();
             _cache.Put(new SteamDbCacheEntry(appId, fetchedAt, lookup));
+            RequestIcon(appId);
             LastFetchedAt = fetchedAt;
 
             var detail = DescribeDifference(lookup);
@@ -731,6 +768,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
         var fetchedAt = _clock.GetLocalNow();
         _cache.Put(new SteamDbCacheEntry(appId, fetchedAt, lookup));
+        RequestIcon(appId);
         LogInfo($"[SteamDB] 已更新本地缓存：{_cache.CacheFilePath}");
 
         if (!ApplyLookup(lookup, fetchedAt, refreshAcf))

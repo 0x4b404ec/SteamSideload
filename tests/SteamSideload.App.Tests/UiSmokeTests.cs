@@ -33,7 +33,7 @@ public class UiSmokeTests
         var manifestVm = new SteamSideload.App.ViewModels.CustomManifestViewModel(
             new SettingsCoordinator(new FakeStore()), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
             new FakeWriter(), new FakeScanner(), new FakeGuard(), new FakeSteamDb(),
-            new FakeSteamDbCache(), new FakeLogSink(), new ManualTimeProvider());
+            new FakeSteamDbCache(), new FakeGameIconCache(), new FakeLogSink(), new ManualTimeProvider());
         manifestVm.LoadSettings();
 
         var manifest = new CustomManifestPage(manifestVm);

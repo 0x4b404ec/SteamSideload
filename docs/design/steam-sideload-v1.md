@@ -150,6 +150,9 @@ public sealed class AppSettings
 
 - 位置：`<程序目录>\config\settings.json`（随程序走，整个文件夹可整体拷贝）
 - SteamDB 缓存：`<程序目录>\config\steamdb-cache.json`，按 AppID 存最近一次抓取结果与时间；写入同样走临时文件 + 替换，损坏则备份改名并当空缓存
+- 游戏图标：`<程序目录>\config\icons\{appId}-{clienticon 前 8 位}.jpg`，来自
+  `https://shared.fastly.steamstatic.com/community_assets/images/apps/{appid}/{clienticon}.jpg`；
+  文件名带哈希，Steam 换图会自动下新文件；取不到时回退默认图标，同一 AppID 不重复重试
 - 旧位置迁移：首次启动时若新位置没有配置且 `%LOCALAPPDATA%\SteamSideload\settings.json` 存在，复制一份过去（旧文件保留）
 - 写入方式：先写 `settings.json.tmp` → `File.Replace`（带 `.bak`），避免半截文件
 - 写入失败（目录只读/无权限）：抛出带"请把程序放到可写目录"的 `IOException`，界面弹可操作提示，不静默失败

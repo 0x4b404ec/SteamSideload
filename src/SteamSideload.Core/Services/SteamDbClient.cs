@@ -65,7 +65,8 @@ public sealed class SteamDbClient : ISteamDbClient
                 ReadString(app, "config", "installdir"),
                 ReadLaunchExecutable(app),
                 ReadString(app, "depots", "branches", "public", "buildid"),
-                depots);
+                depots,
+                ReadString(app, "common", "clienticon"));
         }
         catch
         {

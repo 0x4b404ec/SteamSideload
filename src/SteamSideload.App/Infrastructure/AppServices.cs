@@ -28,6 +28,10 @@ public sealed class AppServices
         Cache = new SteamDbCache(
             Path.Combine(AppContext.BaseDirectory, "config"),
             log);
+        Icons = new GameIconCache(
+            new HttpClient(),
+            Path.Combine(AppContext.BaseDirectory, "config"),
+            log);
         Dialogs = new DialogService();
         Files = new FilePickerService();
         ClipboardService = new ClipboardService();
@@ -43,6 +47,7 @@ public sealed class AppServices
     public IAppManifestWriter Writer { get; }
     public ISteamDbClient SteamDb { get; }
     public ISteamDbCache Cache { get; }
+    public IGameIconCache Icons { get; }
     public IDialogService Dialogs { get; }
     public IFilePickerService Files { get; }
     public IClipboardService ClipboardService { get; }
