@@ -14,7 +14,7 @@ public class CustomManifestViewModelTests
         FakeWriter? writer = null,
         FakeScanner? scanner = null,
         FakeGuard? guard = null,
-        FakeSteamDb? steamDb = null,
+        ISteamDbClient? steamDb = null,
         FakeClipboard? clipboard = null,
         SettingsCoordinator? settings = null,
         FakeSteamDbCache? cache = null,

@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 121 | 全绿 |
-| `SteamSideload.App.Tests` | 62 | 全绿 |
-| 合计 | 183 | 全绿 |
+| `SteamSideload.App.Tests` | 63 | 全绿 |
+| 合计 | 184 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -73,6 +73,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 顶部商店头图横幅 | 通过（布局）/ 受限（取图） | 截图确认：宽度撑满内容区、高度按 460×215 比例等比缩放（960 宽 → 约 448px 高），测试图的两个色块完整可见、无裁切；本机访问 `store_item_assets` 当前 5xx，已加 2 次重试且不永久失败 |
 | 写入 Steam 启动选项 | 单测通过，未在真实 localconfig 上执行 | 11 个 Core 用例（替换/插入/新建块/转义/括号平衡/缺 apps 报错/账号换算与匹配）+ 4 个 App 用例（成功写入、Steam 运行中取消、账号找不到、SteamID 自动校正） |
 | SteamID64 自动校正 | 单测通过 | `Detect_AutoCorrectsSteamIdFromLocalAccount`；换算基数已按实测校正：`SteamID64 = 76561197960265728 + AccountID`，即 76561198100031326 ↔ userdata\139765598 |
+| 切换标签不串数据 | 单测通过 | `RefreshForPreset_DoesNotFlagUpdateForPresetWithoutStoredBuild`、`RefreshForPreset_ClearsPendingLeftFromPreviousPreset`、`RefreshForPreset_DiscardsResultWhenPresetChangedDuringCheck`（核对中切走标签会丢弃结果，不写 LastFetchedAt） |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

@@ -36,8 +36,15 @@ public partial class CustomManifestPage : Page
     {
         if (e.PropertyName is nameof(CustomManifestViewModel.SelectedPreset))
         {
-            _ = _viewModel.RefreshForPresetAsync();
-            ScrollToTop();
+            // 等表单加载完再核对：SelectedPreset 变化时表单还是上一个 manifest 的值，
+            // 立刻核对会拿旧 AppID 去查，结果再套到新标签上。
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Background,
+                new Action(() =>
+                {
+                    _ = _viewModel.RefreshForPresetAsync();
+                    ScrollToTop();
+                }));
         }
         else if (e.PropertyName is nameof(CustomManifestViewModel.LastFetchedAt))
         {

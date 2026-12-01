@@ -401,6 +401,44 @@ public class SteamDbCacheFlowTests : IDisposable
         Assert.Contains("111", vm.PendingUpdateText);
     }
 
+    /// <summary>可以由测试控制何时返回的 SteamDB 桩，用于模拟"核对期间切走标签"。</summary>
+    private sealed class DeferredSteamDb : ISteamDbClient
+    {
+        private readonly TaskCompletionSource<AppLookup?> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<AppLookup?> FetchByAppAsync(string appId, CancellationToken ct) => _completion.Task;
+
+        public void Complete(AppLookup? lookup) => _completion.TrySetResult(lookup);
+    }
+
+    [Fact]
+    public async Task RefreshForPreset_DiscardsResultWhenPresetChangedDuringCheck()
+    {
+        // 场景：A 标签核对还没回来，用户已切到新建的空标签。
+        // 旧结果不能挂到新标签上（否则新标签凭空冒出一条"发现更新"）。
+        var db = new DeferredSteamDb();
+        var settings = Settings(_library.Path);
+        settings.Presets.Add(new CustomManifestPreset { Name = "旧", AppId = "4162040", BuildId = "111", Manifest = "222" });
+        settings.CurrentPresetName = "旧";
+        var vm = CustomManifestViewModelTests.NewVm(store: new FakeStore(settings), steamDb: db);
+        vm.LoadSettings();
+
+        var refresh = vm.RefreshForPresetAsync();
+        await Task.Delay(50);
+
+        // 模拟切换：表单变成空白新标签
+        vm.AppId = "";
+        vm.BuildId = "";
+        vm.Manifest = "";
+
+        db.Complete(Lookup("Zenless Zone Zero", "26537137", "4369774232959751264"));
+        await refresh;
+
+        Assert.False(vm.HasPendingUpdate);
+        Assert.Equal("", vm.PendingUpdateText);
+        Assert.Null(vm.LastFetchedAt);
+    }
+
     [Fact]
     public void SwitchingPreset_LoadsCachedDepotCandidatesWithoutOverwritingForm()
     {

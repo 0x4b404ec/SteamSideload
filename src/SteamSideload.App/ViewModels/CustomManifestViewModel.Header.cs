@@ -45,15 +45,25 @@ public sealed partial class CustomManifestViewModel
     /// </summary>
     internal async Task RefreshForPresetAsync()
     {
+        var appIdAtStart = AppId.Trim();
+        var hadStoredBuild = !string.IsNullOrWhiteSpace(BuildId);
+        var hadStoredManifest = !string.IsNullOrWhiteSpace(Manifest);
+
         // 提示是"这个 manifest 有更新"，不能跟着标签走。
         HasPendingUpdate = false;
         PendingUpdateText = "";
 
-        var hadStoredBuild = !string.IsNullOrWhiteSpace(BuildId);
-        var hadStoredManifest = !string.IsNullOrWhiteSpace(Manifest);
-
         RefreshHeaderImage();
         await CheckForUpdatesAsync();
+
+        // 核对期间又切了标签：本次结果属于上一个 manifest，直接丢弃
+        if (!string.Equals(AppId.Trim(), appIdAtStart, StringComparison.Ordinal))
+        {
+            HasPendingUpdate = false;
+            PendingUpdateText = "";
+            LastFetchedAt = null;
+            return;
+        }
 
         if (!hadStoredBuild || !hadStoredManifest)
         {
