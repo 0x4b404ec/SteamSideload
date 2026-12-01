@@ -66,6 +66,24 @@ public sealed class FakeSteamDb : ISteamDbClient
     }
 }
 
+public sealed class FakeSteamDbCache : ISteamDbCache
+{
+    private readonly Dictionary<string, SteamDbCacheEntry> _entries = new();
+
+    public string CacheFilePath => "memory://steamdb-cache.json";
+
+    public int PutCount { get; private set; }
+
+    public SteamDbCacheEntry? TryGet(string appId) =>
+        _entries.TryGetValue(appId, out var entry) ? entry : null;
+
+    public void Put(SteamDbCacheEntry entry)
+    {
+        _entries[entry.AppId] = entry;
+        PutCount++;
+    }
+}
+
 public sealed class FakeClipboard : IClipboardService
 {
     public string? Text { get; private set; }

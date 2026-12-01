@@ -16,7 +16,8 @@ public class CustomManifestViewModelTests
         FakeGuard? guard = null,
         FakeSteamDb? steamDb = null,
         FakeClipboard? clipboard = null,
-        SettingsCoordinator? settings = null)
+        SettingsCoordinator? settings = null,
+        FakeSteamDbCache? cache = null)
     {
         return new CustomManifestViewModel(
             settings ?? new SettingsCoordinator(store ?? new FakeStore()),
@@ -27,6 +28,7 @@ public class CustomManifestViewModelTests
             scanner ?? new FakeScanner(),
             guard ?? new FakeGuard(),
             steamDb ?? new FakeSteamDb(),
+            cache ?? new FakeSteamDbCache(),
             new FakeLogSink(),
             new ManualTimeProvider());
     }

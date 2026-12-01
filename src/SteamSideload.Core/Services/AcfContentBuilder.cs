@@ -35,6 +35,10 @@ public static class AcfContentBuilder
         var launcherPath = Escape(request.SteamExePath);
         var language = Escape(string.IsNullOrWhiteSpace(request.Language) ? DefaultLanguage : request.Language);
 
+        // 与服务器对齐：TargetBuildID 指向当前 build，下载字节数取 depot manifest 的 download；
+        // BytesDownloaded 必须等值，否则 Steam 会认为"要下 X、已下 0"，可能触发下载。
+        var downloadBytes = Math.Max(0, request.DownloadBytes).ToString();
+
         var acf = $$"""
             "AppState"
             {
@@ -52,11 +56,11 @@ public static class AcfContentBuilder
             	"LastOwner"		"{{lastOwner}}"
             	"DownloadType"		"1"
             	"UpdateResult"		"0"
-            	"BytesToDownload"		"0"
-            	"BytesDownloaded"		"0"
+            	"BytesToDownload"		"{{downloadBytes}}"
+            	"BytesDownloaded"		"{{downloadBytes}}"
             	"BytesToStage"		"0"
             	"BytesStaged"		"0"
-            	"TargetBuildID"		"0"
+            	"TargetBuildID"		"{{buildId}}"
             	"AutoUpdateBehavior"		"1"
             	"AllowOtherDownloadsWhileRunning"		"0"
             	"ScheduledAutoUpdate"		"0"

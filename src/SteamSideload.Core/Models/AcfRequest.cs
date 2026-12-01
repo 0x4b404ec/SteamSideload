@@ -13,4 +13,5 @@ public sealed record AcfRequest(
     string Manifest,
     string Language,
     string SteamExePath,
-    string LastOwner);
+    string LastOwner,
+    long DownloadBytes = 0);

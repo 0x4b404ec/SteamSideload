@@ -14,9 +14,9 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 83 | 全绿 |
-| `SteamSideload.App.Tests` | 37 | 全绿 |
-| 合计 | 120 | 全绿 |
+| `SteamSideload.Core.Tests` | 92 | 全绿 |
+| `SteamSideload.App.Tests` | 43 | 全绿 |
+| 合计 | 135 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -59,6 +59,9 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 配置位置改为程序目录 `config\` | 通过 | 实跑后生成 `…\bin\Debug\net8.0-windows\config\settings.json`，日志记录"已把旧配置迁移到程序目录" |
 | 全部自有文件都在程序目录 | 通过 | 实跑与发布版均在程序目录下生成 `config\settings.json` 与 `logs\app-yyyyMMdd.log`；Steam 库内的 ACF/占位/备份按设计留在 Steam 库 |
 | 配置目录不可写时的提示 | 单测通过 | `Save_ExplainsWhenDirectoryIsNotWritable`（Core）与 `ConfigStorageFailureTests`（App，只提示一次） |
+| SteamDB 数据本地缓存 | 通过 | 实跑：填入 AppID 3513350 后生成 `config\steamdb-cache.json`（537 B，含 BuildId/Depot/DownloadBytes），日志记录"已更新本地缓存" |
+| ACF 与服务器对齐（TargetBuildID / BytesToDownload） | 单测通过 | `Build_AlignsTargetBuildIdAndDownloadBytesWithServer`、`Update_RefreshesExistingAcfWithServerBuildIdAndBytes` |
+| 「更新」刷新已生成的 ACF | 单测通过 | `Update_RefreshesExistingAcfWithServerBuildIdAndBytes`（备份+覆盖）、`Update_SkipsAcfRefreshWhenNotGeneratedYet` |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

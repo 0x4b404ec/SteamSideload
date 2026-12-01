@@ -10,6 +10,8 @@
 ## 用它能做什么
 
 - **只用填 AppID**：输入 AppID 后自动带出 DepotID（主内容 depot，可换候选）、显示名、BuildID、Manifest，并补全安装目录名与占位文件名
+- **SteamDB 数据本地缓存**：抓到的数据存到 `config\steamdb-cache.json`，断网也能用；「更新」按钮强制重新抓取并覆盖缓存
+- **更新会同步 ACF**：如果该 AppID 的 ACF 已生成，更新数据后自动重写（带备份），`TargetBuildID` / `BytesToDownload` 与服务器对齐
 - **侧栏即 manifest 列表**：每个 manifest 是侧栏一项，首次启动自动建一个；「+」一键新建，名字自动编号
 - **设置固定在左下角**，底部显示版本号
 - **多预设**：重命名 / 删除，切换时提示未保存改动；每条预设可单独指定目标 Steam 库
@@ -42,8 +44,9 @@
 ```
 SteamSideload\
 ├─ SteamSideload.exe
-├─ config\settings.json      ← 全局设置 + 所有 manifest（首次保存时创建）
-└─ logs\app-yyyyMMdd.log     ← 按天日志，保留 7 天
+├─ config\settings.json         ← 全局设置 + 所有 manifest（首次保存时创建）
+├─ config\steamdb-cache.json    ← SteamDB 抓取结果的本地缓存（按 AppID）
+└─ logs\app-yyyyMMdd.log        ← 按天日志，保留 7 天
 ```
 
 - 旧版本在 `%LOCALAPPDATA%\SteamSideload\settings.json` 的配置，会在首次启动时自动复制到 `config\` 一次（旧文件保留）
@@ -71,7 +74,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ```powershell
 dotnet build                    # 编译
-dotnet test                     # 120 个单测
+dotnet test                     # 135 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 ```
 

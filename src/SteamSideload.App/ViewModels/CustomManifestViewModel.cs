@@ -35,6 +35,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     private readonly ILibraryScanner _scanner;
     private readonly ISteamProcessGuard _steamGuard;
     private readonly ISteamDbClient _steamDb;
+    private readonly ISteamDbCache _cache;
     private readonly ILogSink _log;
     private readonly TimeProvider _clock;
 
@@ -66,6 +67,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         ILibraryScanner scanner,
         ISteamProcessGuard steamGuard,
         ISteamDbClient steamDb,
+        ISteamDbCache cache,
         ILogSink log,
         TimeProvider clock)
     {
@@ -77,6 +79,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         _scanner = scanner;
         _steamGuard = steamGuard;
         _steamDb = steamDb;
+        _cache = cache;
         _log = log;
         _clock = clock;
 
@@ -279,6 +282,74 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     // ── 基础动作（Task 17 补充 SteamDB 与启动器） ──────────────────────────────
 
     /// <summary>
+    /// 从当前表单构造 ACF 请求。下载体积取所选 depot 的 download 值，
+    /// 与 BuildID 一起对齐服务器（见 AcfContentBuilder）。
+    /// </summary>
+    private AcfRequest BuildAcfRequest(CustomManifestPreset form) => new(
+        form.AppId,
+        form.DepotId,
+        form.GameDisplayName,
+        form.InstallDir,
+        form.BuildId,
+        form.Manifest,
+        form.Language,
+        Path.Combine(_settings.SteamInstallPath.Trim(), "steam.exe"),
+        _settings.SteamId64.Trim(),
+        SelectedDepotCandidate?.DownloadBytes ?? 0);
+
+    /// <summary>
+    /// 「更新」后刷新已存在的 ACF：未生成过就跳过；已生成则带备份重写。
+    /// </summary>
+    private void RefreshAcfIfPresent()
+    {
+        var form = FormAsPreset();
+        if (string.IsNullOrWhiteSpace(form.AppId))
+            return;
+
+        var libraryPath = ResolvedLibraryPath.Trim();
+        if (!SteamLocator.IsValidLibrary(libraryPath))
+        {
+            LogWarn("[更新] 目标库无效，跳过 ACF 刷新");
+            return;
+        }
+
+        var acfPath = Path.Combine(libraryPath, "steamapps", $"appmanifest_{form.AppId}.acf");
+        if (!File.Exists(acfPath))
+        {
+            LogInfo("[更新] 该 AppID 尚未生成 ACF，跳过刷新");
+            return;
+        }
+
+        var placeholder = string.IsNullOrWhiteSpace(form.PlaceholderFileName)
+            ? form.GameDisplayName + ".exe"
+            : form.PlaceholderFileName;
+
+        if (!PlaceholderNameValidator.TryNormalize(placeholder, out var placeholderRelPath, out var nameError))
+        {
+            LogWarn($"[更新] 占位文件名不合法，跳过 ACF 刷新：{nameError}");
+            return;
+        }
+
+        try
+        {
+            var outcome = _writer.Write(BuildAcfRequest(form), libraryPath, placeholderRelPath, new WriteOptions(true, true));
+            WriteFormIntoSelectedPreset();
+            PersistSettings();
+
+            HasGenerated = true;
+            OnPropertyChanged(nameof(HasGenerated));
+
+            LogInfo($"[更新] 已刷新 ACF：{outcome.AcfPath}" +
+                    (outcome.BackupPath != null ? $"（旧文件备份：{outcome.BackupPath}）" : ""));
+        }
+        catch (Exception ex)
+        {
+            LogError($"[更新] ACF 刷新失败：{ex.Message}");
+            _dialogs.Info("ACF 刷新失败", ex.Message);
+        }
+    }
+
+    /// <summary>
     /// 生成流程（Spec §9）：校验 → 解析库 → Steam 运行检查 → AppID 冲突 → 覆盖确认
     /// → 预览清单 → 写 ACF + 占位文件。任一步失败即中止，并把原因写进日志与弹窗。
     /// </summary>
@@ -355,18 +426,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
         try
         {
-            var request = new AcfRequest(
-                form.AppId,
-                form.DepotId,
-                form.GameDisplayName,
-                form.InstallDir,
-                form.BuildId,
-                form.Manifest,
-                form.Language,
-                Path.Combine(_settings.SteamInstallPath.Trim(), "steam.exe"),
-                _settings.SteamId64.Trim());
-
-            var outcome = _writer.Write(request, libraryPath, placeholderRelPath, new WriteOptions(true, true));
+            var outcome = _writer.Write(BuildAcfRequest(form), libraryPath, placeholderRelPath, new WriteOptions(true, true));
 
             LogInfo($"[生成] 已写入配置：{outcome.AcfPath}");
             if (outcome.BackupPath != null)
@@ -420,6 +480,14 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     /// <summary>最近一次成功查询的 AppID，避免失焦重复请求。</summary>
     private string _lastFetchedAppId = "";
 
+    [ObservableProperty] private DateTimeOffset? _lastFetchedAt;
+
+    public string LastFetchedText => LastFetchedAt is { } at
+        ? $"上次更新：{at:yyyy-MM-dd HH:mm}"
+        : "尚未获取 SteamDB 数据";
+
+    partial void OnLastFetchedAtChanged(DateTimeOffset? value) => OnPropertyChanged(nameof(LastFetchedText));
+
     /// <summary>当前 AppID 是否需要（重新）拉取：没查过或 AppID 变了。</summary>
     public bool NeedsAppLookup => !IsFetching
                                   && !string.IsNullOrWhiteSpace(AppId)
@@ -427,24 +495,54 @@ public sealed partial class CustomManifestViewModel : ObservableObject
                                   && AppId.Trim() != _lastFetchedAppId;
 
     /// <summary>
-    /// 只按 AppID 查询：自动填 DepotID（主内容）、显示名、BuildID、Manifest，
-    /// 并在空值时补安装目录名与占位文件名。用户手填过的值只在确认后覆盖。
+    /// 自动查询（失焦触发）：本地缓存命中就直接用，避免每次都打网络；
+    /// 缓存没有才请求 SteamDB 并写入缓存。
     /// </summary>
     [RelayCommand]
     private async Task FetchAppInfoAsync()
     {
         var appId = AppId.Trim();
-        if (string.IsNullOrEmpty(appId))
+        if (!ValidateAppId(appId))
             return;
+
+        var cached = _cache.TryGet(appId);
+        if (cached != null)
+        {
+            LogInfo($"[SteamDB] 使用本地缓存（{cached.FetchedAt:yyyy-MM-dd HH:mm}）：{cached.Lookup.AppName}");
+            ApplyLookup(cached.Lookup, cached.FetchedAt, refreshAcf: false);
+            return;
+        }
+
+        await FetchFromServerAsync(appId, refreshAcf: false);
+    }
+
+    /// <summary>
+    /// 「更新」：强制重新抓取，覆盖本地缓存；若该 AppID 的 ACF 已生成，则用新数据重写一遍。
+    /// </summary>
+    [RelayCommand]
+    private async Task UpdateAppInfoAsync() => await FetchFromServerAsync(AppId.Trim(), refreshAcf: true);
+
+    private bool ValidateAppId(string appId)
+    {
+        if (string.IsNullOrEmpty(appId))
+            return false;
 
         if (!IsAsciiDigits(appId))
         {
             _dialogs.Info("AppID 格式错误", "AppID 必须为数字。");
-            return;
+            return false;
         }
 
+        return true;
+    }
+
+    private async Task FetchFromServerAsync(string appId, bool refreshAcf)
+    {
+        if (!ValidateAppId(appId))
+            return;
+
         IsFetching = true;
-        LogInfo($"[SteamDB] 查询 AppID={appId}…");
+        LogInfo($"[SteamDB] 请求 AppID={appId}…");
 
         AppLookup? lookup;
         try
@@ -459,12 +557,28 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
         if (lookup == null)
         {
-            LogWarn($"[SteamDB] AppID {appId} 查询失败（网络、超时或无公开数据）");
+            LogWarn($"[SteamDB] AppID {appId} 查询失败（网络、超时或无公开数据），继续使用已有数据");
             _dialogs.Info("未获取到信息",
-                $"无法从 SteamDB 获取 AppID {appId} 的信息。\n\n请确认 AppID 正确，或到 https://steamdb.info/app/{appId}/depots/ 手动查询后填写。");
+                $"无法从 SteamDB 获取 AppID {appId} 的信息，界面上的数据保持不变。\n\n请确认 AppID 正确，或到 https://steamdb.info/app/{appId}/depots/ 手动查询后填写。");
             return;
         }
 
+        var fetchedAt = _clock.GetLocalNow();
+        _cache.Put(new SteamDbCacheEntry(appId, fetchedAt, lookup));
+        LogInfo($"[SteamDB] 已更新本地缓存：{_cache.CacheFilePath}");
+
+        if (!ApplyLookup(lookup, fetchedAt, refreshAcf))
+            return;
+
+        if (refreshAcf)
+            RefreshAcfIfPresent();
+    }
+
+    /// <summary>
+    /// 把一份 SteamDB 数据应用到表单。返回 false 表示用户在"确认覆盖"时取消。
+    /// </summary>
+    private bool ApplyLookup(AppLookup lookup, DateTimeOffset fetchedAt, bool refreshAcf)
+    {
         var overwrites = new List<string>();
         if (!string.IsNullOrWhiteSpace(lookup.AppName) && !string.IsNullOrWhiteSpace(DisplayName)) overwrites.Add("显示名称");
         if (!string.IsNullOrWhiteSpace(lookup.PrimaryDepotId) && !string.IsNullOrWhiteSpace(DepotId)) overwrites.Add("DepotID");
@@ -476,7 +590,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
                 $"以下字段已有值，将被 SteamDB 结果覆盖：{string.Join("、", overwrites)}。", "覆盖", "取消"))
         {
             LogInfo("[SteamDB] 用户取消覆盖，保留原值");
-            return;
+            return false;
         }
 
         if (!string.IsNullOrWhiteSpace(lookup.AppName)) DisplayName = lookup.AppName;
@@ -488,7 +602,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         foreach (var candidate in lookup.Depots)
             DepotCandidates.Add(candidate);
 
-        ApplyDepot(lookup.PrimaryDepot);
+        ApplyDepotForCurrentSelection(lookup);
 
         if (!string.IsNullOrWhiteSpace(lookup.DefaultExecutable))
         {
@@ -502,10 +616,25 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             _touchedFields.Add(nameof(PlaceholderFileName));
         }
 
-        _lastFetchedAppId = appId;
-        LogInfo($"[SteamDB] 已填充：{lookup.AppName} · depot {lookup.PrimaryDepotId} · build {lookup.BuildId}" +
+        _lastFetchedAppId = AppId.Trim();
+        LastFetchedAt = fetchedAt;
+        LogInfo($"[SteamDB] 已应用：{lookup.AppName} · depot {DepotId} · build {lookup.BuildId}" +
                 $"（候选 {lookup.Depots.Count} 个）");
         Recalculate();
+        return true;
+    }
+
+    /// <summary>
+    /// 已手选过 depot 就保留用户选择、只刷新它的 manifest；没选过则用推荐的主内容 depot。
+    /// </summary>
+    private void ApplyDepotForCurrentSelection(AppLookup lookup)
+    {
+        var current = DepotId.Trim();
+        var keep = current.Length > 0
+            ? DepotCandidates.FirstOrDefault(c => c.DepotId == current)
+            : null;
+
+        ApplyDepot(keep ?? lookup.PrimaryDepot);
     }
 
     /// <summary>用户从候选里换 depot 时调用：同时更新 DepotID 与该 depot 的 Manifest。</summary>
@@ -627,6 +756,32 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         TargetLibraryPath = preset.TargetLibraryPath;
 
         _suppressRecalculate = false;
+        Recalculate();
+        LoadCachedDepotCandidates();
+    }
+
+    /// <summary>
+    /// 切换预设时把本地缓存的 depot 候选挂上：不覆盖表单字段，只让下拉与「上次更新」有值，
+    /// 这样断网也能看到候选项。
+    /// </summary>
+    private void LoadCachedDepotCandidates()
+    {
+        var appId = AppId.Trim();
+        var entry = appId.Length > 0 && IsAsciiDigits(appId) ? _cache.TryGet(appId) : null;
+
+        DepotCandidates.Clear();
+        if (entry == null)
+        {
+            LastFetchedAt = null;
+            _lastFetchedAppId = "";
+            return;
+        }
+
+        foreach (var candidate in entry.Lookup.Depots)
+            DepotCandidates.Add(candidate);
+
+        LastFetchedAt = entry.FetchedAt;
+        _lastFetchedAppId = appId;
         Recalculate();
     }
 

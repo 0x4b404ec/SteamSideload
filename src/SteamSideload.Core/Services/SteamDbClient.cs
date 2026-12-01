@@ -103,6 +103,7 @@ public sealed class SteamDbClient : ISteamDbClient
                         && config.TryGetProperty("dlcappid", out _);
 
             var size = ReadLong(entry.Value, "manifests", "public", "size");
+            var download = ReadLong(entry.Value, "manifests", "public", "download");
 
             // 评分只用于排序，不参与"能不能用"的判断：用户随时可以手选后面的候选。
             var score = 0;
@@ -111,7 +112,7 @@ public sealed class SteamDbClient : ISteamDbClient
             else if (osList.Contains("windows", StringComparison.OrdinalIgnoreCase)) score += 1;
             if (!isDlc) score += 1;
 
-            result.Add((new DepotCandidate(entry.Name, size, language, osList, manifestGid), score));
+            result.Add((new DepotCandidate(entry.Name, size, language, osList, manifestGid, download), score));
         }
 
         return result

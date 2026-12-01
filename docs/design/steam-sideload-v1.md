@@ -149,6 +149,7 @@ public sealed class AppSettings
 ### 6.3 存储
 
 - 位置：`<程序目录>\config\settings.json`（随程序走，整个文件夹可整体拷贝）
+- SteamDB 缓存：`<程序目录>\config\steamdb-cache.json`，按 AppID 存最近一次抓取结果与时间；写入同样走临时文件 + 替换，损坏则备份改名并当空缓存
 - 旧位置迁移：首次启动时若新位置没有配置且 `%LOCALAPPDATA%\SteamSideload\settings.json` 存在，复制一份过去（旧文件保留）
 - 写入方式：先写 `settings.json.tmp` → `File.Replace`（带 `.bak`），避免半截文件
 - 写入失败（目录只读/无权限）：抛出带"请把程序放到可写目录"的 `IOException`，界面弹可操作提示，不静默失败
@@ -327,6 +328,7 @@ public interface IPresetStore
 - `AutoUpdateBehavior=1`：允许自动更新。因为 `LastUpdated=0` 且文件不全，Steam 可能触发校验，实测后决定是否需改为 `0`。
 - `SharedDepots`：Steamworks 公共运行库（228980），国服客户端常依赖 VC 运行库；对本机已有运行库的场景无副作用。
 - `SizeOnDisk=0`：库里显示 0 B。填真实大小会导致 Steam 认为文件缺失而校验，保持 0。
+- `TargetBuildID` 与 `buildid` 一致、`BytesToDownload` 取所选 depot 的 manifest `download` 体积：与服务器对齐；`BytesDownloaded` 必须与 `BytesToDownload` 等值，否则 Steam 会认为"需下载但一个字节都没下"，可能触发下载/校验。
 
 ## 9. 生成流程
 

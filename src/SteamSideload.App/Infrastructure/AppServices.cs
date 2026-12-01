@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net.Http;
 
 using SteamSideload.Core.Services;
@@ -24,6 +25,9 @@ public sealed class AppServices
         SteamGuard = new SteamProcessGuard();
         Writer = new AppManifestWriter(Clock);
         SteamDb = new SteamDbClient(new HttpClient());
+        Cache = new SteamDbCache(
+            Path.Combine(AppContext.BaseDirectory, "config"),
+            log);
         Dialogs = new DialogService();
         Files = new FilePickerService();
         ClipboardService = new ClipboardService();
@@ -38,6 +42,7 @@ public sealed class AppServices
     public ISteamProcessGuard SteamGuard { get; }
     public IAppManifestWriter Writer { get; }
     public ISteamDbClient SteamDb { get; }
+    public ISteamDbCache Cache { get; }
     public IDialogService Dialogs { get; }
     public IFilePickerService Files { get; }
     public IClipboardService ClipboardService { get; }

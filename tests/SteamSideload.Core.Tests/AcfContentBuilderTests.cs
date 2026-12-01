@@ -56,6 +56,26 @@ public class AcfContentBuilderTests
         Assert.EndsWith("}\r\n", acf);
     }
 
+    [Fact]
+    public void Build_AlignsTargetBuildIdAndDownloadBytesWithServer()
+    {
+        var acf = AcfContentBuilder.Build(Sample with { BuildId = "26726998", DownloadBytes = 378932336 });
+
+        Assert.Equal("26726998", Field(acf, "TargetBuildID"));
+        Assert.Equal("378932336", Field(acf, "BytesToDownload"));
+        // 两者必须一致，否则 Steam 认为下载未完成。
+        Assert.Equal("378932336", Field(acf, "BytesDownloaded"));
+    }
+
+    [Fact]
+    public void Build_DefaultsDownloadBytesToZero()
+    {
+        var acf = AcfContentBuilder.Build(Sample);
+
+        Assert.Equal("0", Field(acf, "BytesToDownload"));
+        Assert.Equal("26726998", Field(acf, "TargetBuildID"));
+    }
+
     [Theory]
     [InlineData("appid")]
     [InlineData("name")]

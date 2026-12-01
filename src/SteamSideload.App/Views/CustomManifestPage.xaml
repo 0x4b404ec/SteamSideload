@@ -50,10 +50,13 @@
                         <Grid>
                             <TextBlock Text="游戏信息" Style="{StaticResource SideloadH2}" VerticalAlignment="Center" />
                             <ui:Button HorizontalAlignment="Right" Padding="12,6"
-                                       Content="重新获取"
+                                       Content="更新"
+                                       ToolTip="重新从 SteamDB 抓取并覆盖本地缓存；若该 AppID 已生成 ACF，一并刷新"
                                        IsEnabled="{Binding CanFetch}"
-                                       Command="{Binding FetchAppInfoCommand}" />
+                                       Command="{Binding UpdateAppInfoCommand}" />
                         </Grid>
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,0,0,8"
+                                   Text="{Binding LastFetchedText, Mode=OneWay}" />
 
                         <TextBlock Text="AppID" FontWeight="Medium" Margin="0,4,0,6"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

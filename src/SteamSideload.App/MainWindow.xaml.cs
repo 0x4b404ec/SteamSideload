@@ -32,7 +32,7 @@ public partial class MainWindow : FluentWindow
         _manifestViewModel = new CustomManifestViewModel(
             services.Settings, services.Dialogs, services.Files, services.ClipboardService,
             services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
-            services.Log, services.Clock);
+            services.Cache, services.Log, services.Clock);
         _manifestViewModel.LoadSettings();
 
         _manifestPage = new CustomManifestPage(_manifestViewModel);

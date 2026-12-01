@@ -14,9 +14,11 @@ public sealed record DepotCandidate(
     long SizeBytes,
     string Language,
     string OsList,
-    string ManifestGid)
+    string ManifestGid,
+    long DownloadBytes = 0)
 {
     /// <summary>候选下拉的展示文本，例如 <c>221 · 主内容 · 5.1 GB</c>。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Display
     {
         get
@@ -30,6 +32,7 @@ public sealed record DepotCandidate(
         }
     }
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string SizeText => SizeBytes > 0
         ? SizeBytes >= 1024L * 1024 * 1024
             ? $"{SizeBytes / 1024d / 1024d / 1024d:F1} GB"
@@ -53,9 +56,12 @@ public sealed record AppLookup(
     IReadOnlyList<DepotCandidate> Depots)
 {
     /// <summary>自动选中的 depot；没有候选时为 null。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public DepotCandidate? PrimaryDepot => Depots.Count > 0 ? Depots[0] : null;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string PrimaryDepotId => PrimaryDepot?.DepotId ?? "";
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string PrimaryManifest => PrimaryDepot?.ManifestGid ?? "";
 }
