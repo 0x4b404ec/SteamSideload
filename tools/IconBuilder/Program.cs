@@ -60,6 +60,11 @@ internal static class Program
         File.WriteAllBytes(titleBarPath, Render(source, 64, TinyCrop));
         Console.WriteLine($"已生成 {titleBarPath}（64px 头部裁剪，用于标题栏）");
 
+        // 设置页「关于」的头像按 48px 显示，出 128px 保证高 DPI 下不糊
+        var aboutPath = Path.Combine(assetsDir, "app-about.png");
+        File.WriteAllBytes(aboutPath, Render(source, 128, null));
+        Console.WriteLine($"已生成 {aboutPath}（128px 完整画面，用于设置页「关于」）");
+
         var previewIndex = Array.IndexOf(args, "--preview");
         if (previewIndex >= 0 && previewIndex + 1 < args.Length)
         {

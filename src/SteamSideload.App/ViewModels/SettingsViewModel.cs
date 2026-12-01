@@ -28,11 +28,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _steamId64 = "";
 
-    public SettingsViewModel(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs)
+    public SettingsViewModel(
+        SettingsCoordinator settings,
+        ISteamLocator locator,
+        IDialogService dialogs,
+        IUpdateChecker updates,
+        IUrlLauncher links)
     {
         _settings = settings;
         _locator = locator;
         _dialogs = dialogs;
+        _updates = updates;
+        _links = links;
 
         var current = settings.Current;
         SteamInstallPath = current.SteamInstallPath;

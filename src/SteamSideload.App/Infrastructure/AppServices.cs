@@ -35,6 +35,8 @@ public sealed class AppServices
         Dialogs = new DialogService();
         Files = new FilePickerService();
         ClipboardService = new ClipboardService();
+        Links = new ShellUrlLauncher();
+        Updates = new GithubUpdateChecker(new HttpClient(), AppInfo.Repository, AppInfo.Version);
     }
 
     public ILogSink Log { get; }
@@ -51,4 +53,6 @@ public sealed class AppServices
     public IDialogService Dialogs { get; }
     public IFilePickerService Files { get; }
     public IClipboardService ClipboardService { get; }
+    public IUrlLauncher Links { get; }
+    public IUpdateChecker Updates { get; }
 }

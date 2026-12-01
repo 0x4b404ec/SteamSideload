@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\app-titlebar.png" Link="Assets\app-titlebar.png" />
+    <Resource Include="..\..\assets\app-about.png" Link="Assets\app-about.png" />
   </ItemGroup>
 
   <ItemGroup>

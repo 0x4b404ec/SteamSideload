@@ -19,16 +19,22 @@ public partial class SettingsPage : Page
     private readonly IFilePickerService _files;
 
     public SettingsPage(AppServices services)
-        : this(services.Settings, services.Locator, services.Dialogs, services.Files)
+        : this(services.Settings, services.Locator, services.Dialogs, services.Files, services.Updates, services.Links)
     {
     }
 
     /// <summary>测试与替换依赖用；正式代码走 <see cref="SettingsPage(AppServices)"/>。</summary>
-    public SettingsPage(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs, IFilePickerService files)
+    public SettingsPage(
+        SettingsCoordinator settings,
+        ISteamLocator locator,
+        IDialogService dialogs,
+        IFilePickerService files,
+        IUpdateChecker updates,
+        IUrlLauncher links)
     {
         InitializeComponent();
 
-        _viewModel = new SettingsViewModel(settings, locator, dialogs);
+        _viewModel = new SettingsViewModel(settings, locator, dialogs, updates, links);
         _files = files;
         DataContext = _viewModel;
     }

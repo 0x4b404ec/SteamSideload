@@ -40,8 +40,7 @@ public sealed class FakeLocator : ISteamLocator
 }
 
 public sealed class FakeDialogs : IDialogService
-{
-    public bool ConfirmResult { get; set; } = true;
+{    public bool ConfirmResult { get; set; } = true;
     public string? PromptResult { get; set; }
     public List<string> Infos { get; } = new();
     public List<string> Confirms { get; } = new();
@@ -59,5 +58,36 @@ public sealed class FakeDialogs : IDialogService
     {
         Prompts.Add($"{title}|{defaultText}");
         return PromptResult;
+    }
+}
+
+/// <summary>可控的更新检查桩：直接给出预设结局，不碰网络。</summary>
+public sealed class FakeUpdateChecker : IUpdateChecker
+{
+    public UpdateCheckResult Result { get; set; } = new(UpdateCheckStatus.UpToDate, "0.1.0");
+
+    public int CallCount { get; private set; }
+
+    public Task<UpdateCheckResult> CheckAsync(CancellationToken ct)
+    {
+        CallCount++;
+        return Task.FromResult(Result);
+    }
+}
+
+/// <summary>记录被打开的链接，可在测试里断言打开的是哪一个。</summary>
+public sealed class FakeUrlLauncher : IUrlLauncher
+{
+    public List<string> Opened { get; } = new();
+
+    /// <summary>模拟没有默认浏览器 / ShellExecute 失败。</summary>
+    public Exception? Throw { get; set; }
+
+    public void Open(string url)
+    {
+        if (Throw != null)
+            throw Throw;
+
+        Opened.Add(url);
     }
 }

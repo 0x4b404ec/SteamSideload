@@ -11,7 +11,9 @@ public class SettingsViewModelTests
     private static SettingsViewModel NewVm(FakeStore? store = null, FakeLocator? locator = null, FakeDialogs? dialogs = null) =>
         new(new SettingsCoordinator(store ?? new FakeStore()),
             locator ?? new FakeLocator(),
-            dialogs ?? new FakeDialogs());
+            dialogs ?? new FakeDialogs(),
+            new FakeUpdateChecker(),
+            new FakeUrlLauncher());
 
     [Fact]
     public void Detect_FillsCandidatesFromLocator()
@@ -73,7 +75,8 @@ public class SettingsViewModelTests
     public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()    {
         using var lib = new TempDir(withSteamApps: true);
         var coordinator = new SettingsCoordinator(new FakeStore());
-        var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs());
+        var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs(),
+            new FakeUpdateChecker(), new FakeUrlLauncher());
 
         vm.SteamInstallPath = @"C:\Steam";
         vm.DefaultLibraryPath = lib.Path;
