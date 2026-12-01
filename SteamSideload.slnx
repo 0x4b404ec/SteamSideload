@@ -7,4 +7,7 @@
     <Project Path="tests/SteamSideload.App.Tests/SteamSideload.App.Tests.csproj" />
     <Project Path="tests/SteamSideload.Core.Tests/SteamSideload.Core.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IconBuilder/IconBuilder.csproj" />
+  </Folder>
 </Solution>

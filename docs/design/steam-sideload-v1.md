@@ -463,6 +463,8 @@ Generate()
 - 仓库/解决方案/命名空间：`SteamSideload`
 - 界面标题：「Steam 侧载助手」；副标题：「国服游戏入库工具」
 - 程序文件名：`SteamSideload.exe`
+- 图标：`assets/app.svg`（矢量源）+ `assets/app.ico`（多尺寸，由 `tools/IconBuilder` 生成），
+  2×2 库格 + 右下角加号；≤32px 简化为「浅色库格 + 反色加号」
 - 分发：`dotnet publish -c Release -r win-x64 --self-contained false` → 便携目录 zip，需 .NET 8 Desktop Runtime；安装包（Inno Setup）与单文件发布留 v2
 
 ## 16. 后续版本（记录，不实现）

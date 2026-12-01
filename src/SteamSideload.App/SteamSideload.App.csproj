@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>SteamSideload</AssemblyName>
     <RootNamespace>SteamSideload.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
