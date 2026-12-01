@@ -12,10 +12,13 @@ public class LogSinkTests
         using var tmp = new TempDirectory();
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 12, 1, 9, 30, 0, TimeSpan.Zero));
         var sink = new LogSink(tmp.Path, clock);
+        // 日志时间戳用本地时间（用户看的是本机时钟），因此期望值必须按本地时区换算，
+        // 不能直接写死 09:30:00，否则在 UTC+8 的机器上必然失败。
+        var expectedStamp = clock.GetLocalNow().ToString("HH:mm:ss");
 
         sink.Info("生成完成");
 
-        Assert.Contains("[09:30:00] [INFO] 生成完成", sink.Lines[0]);
+        Assert.Contains($"[{expectedStamp}] [INFO] 生成完成", sink.Lines[0]);
 
         var logFile = Assert.Single(Directory.GetFiles(tmp.Path, "app-*.log"));
         Assert.Contains("生成完成", File.ReadAllText(logFile));
