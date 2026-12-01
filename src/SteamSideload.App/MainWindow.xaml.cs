@@ -8,6 +8,7 @@ using Wpf.Ui.Controls;
 using SteamSideload.App.Infrastructure;
 using SteamSideload.App.ViewModels;
 using SteamSideload.App.Views;
+using SteamSideload.Core.Services;
 
 namespace SteamSideload.App;
 
@@ -24,6 +25,8 @@ public partial class MainWindow : FluentWindow
 
     private NavigationViewItem? _settingsItem;
     private readonly Wpf.Ui.NavigationService _navigation;
+    private readonly LogSink? _logSink;
+    private LogWindow? _logWindow;
     private Type? _currentPageType;
     private bool _suppressPresetSelection;
 
@@ -45,6 +48,16 @@ public partial class MainWindow : FluentWindow
 
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
         VersionText.Text = $"v{version} · .NET 8";
+
+        _logSink = services.Log as LogSink;
+        if (_logSink != null)
+        {
+            _logSink.ErrorAdded += (_, _) => Dispatcher.Invoke(RefreshErrorIndicator);
+            _logSink.Cleared += (_, _) => Dispatcher.Invoke(RefreshErrorIndicator);
+        }
+
+        // 启动阶段（配置损坏、目录不可写）就可能已经报过错，这里补一次初始状态。
+        RefreshErrorIndicator();
 
         RootNavigation.SetPageProviderService(_pages);
         _navigation = new Wpf.Ui.NavigationService(_pages);
@@ -246,6 +259,30 @@ public partial class MainWindow : FluentWindow
         // 重命名或删除后，侧栏文字与选中态要跟着变。
         if (e.PropertyName is nameof(CustomManifestViewModel.SelectedPreset))
             RebuildSidebar();
+    }
+
+    /// <summary>错误入口只在出现 ERROR 时显示，并带上条数。</summary>
+    private void RefreshErrorIndicator()
+    {
+        var count = _logSink?.ErrorCount ?? 0;
+        ErrorButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ErrorCountText.Text = count > 0 ? count.ToString() : "";
+    }
+
+    private void ShowLog_Click(object sender, RoutedEventArgs e)
+    {
+        if (_logSink == null)
+            return;
+
+        if (_logWindow != null)
+        {
+            _logWindow.Activate();
+            return;
+        }
+
+        _logWindow = new LogWindow(_logSink) { Owner = this };
+        _logWindow.Closed += (_, _) => _logWindow = null;
+        _logWindow.Show();
     }
 
     /// <summary>按类型返回预先创建好的页面实例，保证切页不丢状态。</summary>

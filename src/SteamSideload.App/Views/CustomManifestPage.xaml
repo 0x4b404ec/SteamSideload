@@ -13,13 +13,8 @@
 
     <!-- 外层 NavigationView 已经提供滚动容器：页面里再套 ScrollViewer 会拿到无限高度，滚不动 -->
     <Grid Margin="24,16,24,24">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="440" />
-                <ColumnDefinition Width="340" />
-            </Grid.ColumnDefinitions>
-
-            <!-- 左：表单 -->
-            <StackPanel Grid.Column="0" Margin="0,0,20,0">
+            <!-- 单列布局：表单铺满可用宽度（上限 960，避免超宽屏拉成一条） -->
+            <StackPanel MaxWidth="960" HorizontalAlignment="Left">
 
                 <Grid Margin="0,0,0,4">
                     <TextBlock Text="{Binding SelectedPreset.Name}" Style="{StaticResource SideloadH1}"
@@ -259,48 +254,9 @@
                                IsEnabled="{Binding CanOpenLauncher}"
                                Command="{Binding OpenLauncherCommand}" />
                 </StackPanel>
-            </StackPanel>
 
-            <!-- 右：引导 + 日志 -->
-            <StackPanel Grid.Column="1">
-
-                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="三步完成" Style="{StaticResource SideloadH2}" />
-                        <TextBlock Style="{StaticResource SideloadBody}" TextWrapping="Wrap">
-                            <Run Text="① 填 AppID 后「生成配置」" /><LineBreak />
-                            <Run Text="② 点「复制启动命令」" /><LineBreak />
-                            <Run Text="③ Steam 库右键游戏 → 属性 → 启动选项 → 粘贴" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,10,0,0"
-                                   Text="缺少第 ③ 步时，Steam 会去启动占位文件而不是游戏本体。" />
-                        <TextBlock Style="{StaticResource SideloadBody}" Margin="0,10,0,0"
-                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                                   Text="✅ 第 ① 步已完成：配置已生成"
-                                   Visibility="{Binding HasGenerated, Converter={StaticResource BoolVisible}}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource SideloadCard}">
-                    <StackPanel>
-                        <Grid>
-                            <TextBlock Text="运行日志" Style="{StaticResource SideloadH2}" />
-                            <ui:Button Content="清空" HorizontalAlignment="Right" Padding="10,4"
-                                       Click="ClearLog_Click" />
-                        </Grid>
-                        <Border Style="{StaticResource SideloadLogSurface}" Height="400" Margin="0,8,0,0">
-                            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="10">
-                                <ItemsControl x:Name="LogList" ItemsSource="{Binding LogLines}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Style="{StaticResource SideloadMono}" Text="{Binding}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Border>
-                    </StackPanel>
-                </Border>
+                <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,12,0,0"
+                           Text="复制命令后：Steam 库右键游戏 → 属性 → 启动选项 → 粘贴，再重启 Steam。缺这一步 Steam 会去启动占位文件。" />
             </StackPanel>
         </Grid>
 </Page>

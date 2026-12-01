@@ -15,6 +15,26 @@ public sealed class LogSink : ILogSink
     private readonly string _directory;
     private readonly TimeProvider _clock;
     private readonly int _retentionDays;
+    private int _errorCount;
+
+    /// <summary>本会话累计的错误条数，用于右下角错误提示。</summary>
+    public int ErrorCount => Volatile.Read(ref _errorCount);
+
+    public bool HasErrors => ErrorCount > 0;
+
+    /// <summary>每写入一条 ERROR 触发一次，界面据此显示错误入口。</summary>
+    public event EventHandler? ErrorAdded;
+
+    /// <summary>日志被清空（含错误计数归零）时触发。</summary>
+    public event EventHandler? Cleared;
+
+    /// <summary>清空本次会话日志并把错误计数归零。</summary>
+    public void Clear()
+    {
+        Lines.Clear();
+        Interlocked.Exchange(ref _errorCount, 0);
+        Cleared?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <param name="logDirectory">日志目录；默认 <c>&lt;程序目录&gt;\logs</c>。</param>
     /// <param name="clock">时间源；决定文件名与行时间戳，测试可注入。</param>
@@ -38,7 +58,12 @@ public sealed class LogSink : ILogSink
 
     public void Warn(string message) => Write("WARN", message);
 
-    public void Error(string message) => Write("ERROR", message);
+    public void Error(string message)
+    {
+        Write("ERROR", message);
+        Interlocked.Increment(ref _errorCount);
+        ErrorAdded?.Invoke(this, EventArgs.Empty);
+    }
 
     private void Write(string level, string message)
     {

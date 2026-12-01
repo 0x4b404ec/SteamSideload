@@ -50,6 +50,14 @@ public class UiSmokeTests
         var titleBar = Assert.IsType<Wpf.Ui.Controls.TitleBar>(dialogGrid.Children[0]);
         Assert.Equal("测试标题", titleBar.Title);
         Assert.Same(body, dialogGrid.Children[1]);
+
+        // 日志窗口：从右下角错误提示打开，必须能正常加载 XAML。
+        using var logDir = new TempDir();
+        var sink = new Core.Services.LogSink(logDir.Path, new ManualTimeProvider());
+        sink.Error("测试错误");
+        var logWindow = new LogWindow(sink);
+        Assert.NotNull(logWindow.Content);
+        logWindow.Close();
     });
 
     /// <summary>

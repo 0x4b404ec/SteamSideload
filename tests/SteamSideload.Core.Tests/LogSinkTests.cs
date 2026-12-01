@@ -44,6 +44,36 @@ public class LogSinkTests
     }
 
     [Fact]
+    public void Error_TracksCountAndRaisesEvent()
+    {
+        using var tmp = new TempDirectory();
+        var sink = new LogSink(tmp.Path, new ManualTimeProvider());
+        var raised = 0;
+        sink.ErrorAdded += (_, _) => raised++;
+
+        sink.Info("正常");
+        sink.Warn("警告");
+        Assert.Equal(0, sink.ErrorCount);
+        Assert.False(sink.HasErrors);
+
+        sink.Error("失败一");
+        sink.Error("失败二");
+
+        Assert.Equal(2, sink.ErrorCount);
+        Assert.True(sink.HasErrors);
+        Assert.Equal(2, raised);
+
+        var cleared = 0;
+        sink.Cleared += (_, _) => cleared++;
+        sink.Clear();
+
+        Assert.Equal(0, sink.ErrorCount);
+        Assert.False(sink.HasErrors);
+        Assert.Empty(sink.Lines);
+        Assert.Equal(1, cleared);
+    }
+
+    [Fact]
     public void WritesToDailyFileAndDeletesOldLogs()
     {
         using var tmp = new TempDirectory();

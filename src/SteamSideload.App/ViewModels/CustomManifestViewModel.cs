@@ -143,9 +143,6 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     public bool CanGenerate { get; private set; }
 
-    /// <summary>本次预设是否已成功生成过一次，用于把引导卡第 ① 步打勾。</summary>
-    public bool HasGenerated { get; private set; }
-
     public bool HasGlobalConfig => !string.IsNullOrWhiteSpace(_settings.SteamInstallPath)
                                    && !string.IsNullOrWhiteSpace(_settings.DefaultLibraryPath)
                                    && !string.IsNullOrWhiteSpace(_settings.SteamId64);
@@ -409,9 +406,6 @@ public sealed partial class CustomManifestViewModel : ObservableObject
             WriteFormIntoSelectedPreset();
             PersistSettings();
 
-            HasGenerated = true;
-            OnPropertyChanged(nameof(HasGenerated));
-
             LogInfo($"[更新] 已刷新 ACF：{outcome.AcfPath}" +
                     (outcome.BackupPath != null ? $"（旧文件备份：{outcome.BackupPath}）" : ""));
         }
@@ -511,9 +505,6 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
             WriteFormIntoSelectedPreset();
             PersistSettings();
-
-            HasGenerated = true;
-            OnPropertyChanged(nameof(HasGenerated));
 
             _dialogs.Info("生成成功",
                 $"配置已就绪：\n{outcome.AcfPath}\n\n下一步：\n① 完全退出并重启 Steam\n② 点「复制启动命令」\n③ 在 Steam 库右键游戏 → 属性 → 启动选项，粘贴命令");
@@ -940,10 +931,6 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     private void LoadForm(CustomManifestPreset preset)
     {        _suppressRecalculate = true;
         _touchedFields.Clear();
-
-        // 换了预设，之前那次"已生成"不再适用于当前配置。
-        HasGenerated = false;
-        OnPropertyChanged(nameof(HasGenerated));
 
         AppId = preset.AppId;
         DepotId = preset.DepotId;

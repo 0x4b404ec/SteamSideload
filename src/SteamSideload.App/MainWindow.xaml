@@ -24,7 +24,6 @@
                            OpenPaneLength="220"
                            IsPaneToggleVisible="False"
                            IsBackButtonVisible="Collapsed">
-
             <!-- 顶部：manifest 列表 + 加号 -->
             <ui:NavigationView.PaneHeader>
                 <Grid Margin="14,10,10,6">
@@ -48,5 +47,26 @@
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </ui:NavigationView.PaneFooter>
         </ui:NavigationView>
+
+        <!-- 右下角错误提示：只在本次会话出现 ERROR 时显示，点开查看完整日志 -->
+        <ui:Button x:Name="ErrorButton"
+                   Grid.Row="1"
+                   Panel.ZIndex="10"
+                   HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                   Margin="0,0,24,24"
+                   Padding="10,6"
+                   Visibility="Collapsed"
+                   ToolTip="有错误发生，点击查看运行日志"
+                   Click="ShowLog_Click">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="Bug24" FontSize="16"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                <TextBlock x:Name="ErrorCountText"
+                           Margin="6,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+            </StackPanel>
+        </ui:Button>
     </Grid>
 </ui:FluentWindow>
