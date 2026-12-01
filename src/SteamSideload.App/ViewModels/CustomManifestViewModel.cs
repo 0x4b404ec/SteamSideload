@@ -681,8 +681,24 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         latest.CurrentPresetName = SelectedPreset?.Name ?? "";
 
         _settings = latest;
-        _settingsSource.Save(latest);
+
+        try
+        {
+            _settingsSource.Save(latest);
+        }
+        catch (Exception ex)
+        {
+            // 配置目录不可写时不要静默：用户以为存上了，下次打开全没了。
+            LogError($"[配置] 保存失败：{ex.Message}");
+            if (!_saveFailureReported)
+            {
+                _saveFailureReported = true;
+                _dialogs.Info("配置保存失败", ex.Message);
+            }
+        }
     }
+
+    private bool _saveFailureReported;
 
     private string? AskPresetName(string title, string defaultText, string? excludeName = null)
     {

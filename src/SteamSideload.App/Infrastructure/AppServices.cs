@@ -15,11 +15,8 @@ public sealed class AppServices
         Log = log;
         Clock = TimeProvider.System;
 
-        // 便携模式：exe 同目录放了 settings.json 就跟着 exe 走，否则用 %LOCALAPPDATA%。
-        var portableRoot = AppContext.BaseDirectory;
-        Store = new PresetStore(
-            PresetStore.IsPortable(portableRoot) ? portableRoot : null,
-            log);
+        // 配置固定放在 <程序目录>\config，随程序走；旧版 %LOCALAPPDATA% 的配置会在构造时自动迁移一次。
+        Store = new PresetStore(log: log);
         Settings = new SettingsCoordinator(Store);
 
         Locator = new SteamLocator();

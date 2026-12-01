@@ -148,9 +148,10 @@ public sealed class AppSettings
 
 ### 6.3 存储
 
-- 位置：`%LOCALAPPDATA%\SteamSideload\settings.json`
-- 便携模式：若 exe 同目录存在 `settings.json`，则读写该文件（用户手动放置即生效）
+- 位置：`<程序目录>\config\settings.json`（随程序走，整个文件夹可整体拷贝）
+- 旧位置迁移：首次启动时若新位置没有配置且 `%LOCALAPPDATA%\SteamSideload\settings.json` 存在，复制一份过去（旧文件保留）
 - 写入方式：先写 `settings.json.tmp` → `File.Replace`（带 `.bak`），避免半截文件
+- 写入失败（目录只读/无权限）：抛出带"请把程序放到可写目录"的 `IOException`，界面弹可操作提示，不静默失败
 - 序列化：`System.Text.Json`，`JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }`（中文不转义，便于用户手改）
 - 加载失败（损坏/无权限）：备份坏文件为 `settings.json.corrupt-<时间戳>`，回落到空白设置并写日志，不弹异常
 

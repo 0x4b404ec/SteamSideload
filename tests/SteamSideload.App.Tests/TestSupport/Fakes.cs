@@ -14,10 +14,16 @@ public sealed class FakeStore : IPresetStore
 
     public int SaveCount { get; private set; }
 
+    /// <summary>模拟配置目录不可写（例如程序装在 Program Files）。</summary>
+    public Exception? ThrowOnSave { get; set; }
+
     public AppSettings Load() => _settings;
 
     public void Save(AppSettings settings)
     {
+        if (ThrowOnSave != null)
+            throw ThrowOnSave;
+
         _settings = settings;
         SaveCount++;
     }

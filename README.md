@@ -33,6 +33,13 @@
 - Windows 10 1809+ / Windows 11，x64
 - .NET 8 Desktop Runtime（框架依赖发布）。也可自行改成自包含发布，代价是体积从约 1 MB 涨到 60 MB+
 - 已安装 Steam 客户端，且目标游戏的国服客户端已装好
+- **程序需要放在可写目录**（配置写在 `<程序目录>\config\settings.json`；装在 `Program Files` 下且不提权会保存失败）
+
+## 配置文件
+
+- 位置：`<程序目录>\config\settings.json`（首次保存时自动建 `config` 文件夹），随程序走，整个文件夹拷走即可带走配置
+- 旧版本存在 `%LOCALAPPDATA%\SteamSideload\settings.json` 的配置，会在首次启动时自动复制到新位置一次（旧文件保留）
+- 日志仍写在 `%LOCALAPPDATA%\SteamSideload\logs`
 
 ## 常见问题
 
@@ -55,7 +62,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ```powershell
 dotnet build                    # 编译
-dotnet test                     # 111 个单测
+dotnet test                     # 119 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 ```
 

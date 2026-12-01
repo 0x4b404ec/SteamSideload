@@ -9,8 +9,12 @@
     <StackPanel Margin="28,20,28,28" MaxWidth="860" HorizontalAlignment="Left">
 
             <TextBlock Text="设置" Style="{StaticResource SideloadH1}" />
-            <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,20"
+            <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,4"
                        Text="这三项是全局配置，自定义 Manifest 页生成 ACF 时依赖它们；保存后立即生效。" />
+            <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,0,0,20"
+                       TextWrapping="Wrap">
+                <Run Text="配置文件：" /><Run Text="{Binding StoragePath, Mode=OneWay}" />
+            </TextBlock>
 
             <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,20">
                 <StackPanel>

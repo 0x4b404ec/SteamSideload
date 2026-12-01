@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 76 | 全绿 |
-| `SteamSideload.App.Tests` | 35 | 全绿 |
-| 合计 | 111 | 全绿 |
+| `SteamSideload.App.Tests` | 37 | 全绿 |
+| 合计 | 119 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -56,6 +56,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | AppID 单字段自动带出（DepotID/显示名/BuildID/Manifest） | 单测通过，未点测 | `Fetch_FillsFieldsFromAppIdOnly` 等 6 个用例；真实网络由 `api.steamcmd.net` 在开发期验证过结构 |
 | 滚轮滚动（页面内不再套 ScrollViewer） | 通过 | 向窗口发送 4 次 `WM_MOUSEWHEEL` 后截图：内容整体上移、右侧滚动条出现 |
 | 弹窗外观（FluentWindow + 标题栏 + Mica） | 通过 | 渲染截图：深色背景、自带标题栏与关闭按钮；另有结构断言（类型/背景/标题栏/内容行） |
+| 配置位置改为程序目录 `config\` | 通过 | 实跑后生成 `…\bin\Debug\net8.0-windows\config\settings.json`，日志记录"已把旧配置迁移到程序目录" |
+| 配置目录不可写时的提示 | 单测通过 | `Save_ExplainsWhenDirectoryIsNotWritable`（Core）与 `ConfigStorageFailureTests`（App，只提示一次） |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

@@ -63,8 +63,14 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()
+    public void StoragePath_PointsAtTheStoreFile()
     {
+        var vm = NewVm();
+        Assert.EndsWith("settings.json", vm.StoragePath);
+    }
+
+    [Fact]
+    public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()    {
         using var lib = new TempDir(withSteamApps: true);
         var coordinator = new SettingsCoordinator(new FakeStore());
         var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs());

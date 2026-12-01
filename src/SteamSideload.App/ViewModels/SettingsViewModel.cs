@@ -45,6 +45,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>探测到的候选库，供下拉选择。</summary>
     public ObservableCollection<string> LibraryCandidates { get; } = new();
 
+    /// <summary>配置文件路径（通常是 &lt;程序目录&gt;\config\settings.json）。</summary>
+    public string StoragePath => _settings.StoragePath;
+
     /// <summary>返回中文错误，null 表示通过。顺序即提示优先级。</summary>
     public string? Validate()
     {
@@ -100,7 +103,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         current.SteamInstallPath = SteamInstallPath.Trim();
         current.DefaultLibraryPath = DefaultLibraryPath.Trim();
         current.SteamId64 = SteamId64.Trim();
-        _settings.Save(current);
+
+        try
+        {
+            _settings.Save(current);
+        }
+        catch (Exception ex)
+        {
+            // 配置目录被放在 Program Files 等只读位置时，必须给出可操作提示。
+            _dialogs.Info("无法保存", ex.Message);
+            return;
+        }
 
         _dialogs.Info("已保存", "全局配置已保存，自定义 Manifest 页会立即生效。");
     }
