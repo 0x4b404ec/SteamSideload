@@ -10,6 +10,7 @@ public partial class MainWindow : Window
 {
     private readonly AppServices _services;
     private SettingsView? _settingsView;
+    private CustomManifestView? _manifestView;
 
     public MainWindow(AppServices services)
     {
@@ -36,17 +37,7 @@ public partial class MainWindow : Window
         ContentHost.Content = page switch
         {
             NavPage.Settings => _settingsView ??= new SettingsView(_services),
-            _ => BuildManifestPlaceholder()
+            _ => _manifestView ??= new CustomManifestView(_services)
         };
     }
-
-    // Task 15 会替换成真实的 CustomManifestView。
-    private static UIElement BuildManifestPlaceholder() =>
-        new TextBlock
-        {
-            Text = "自定义 Manifest（Task 15 实现）",
-            Margin = new Thickness(24),
-            FontSize = 14,
-            Foreground = System.Windows.Media.Brushes.Gray
-        };
 }

@@ -1,0 +1,84 @@
+using SteamSideload.App.Tests.TestSupport;
+using SteamSideload.App.ViewModels;
+using SteamSideload.Core.Models;
+using Xunit;
+
+namespace SteamSideload.App.Tests;
+
+public class CustomManifestViewModelTests
+{
+    internal static CustomManifestViewModel NewVm(
+        FakeStore? store = null,
+        FakeDialogs? dialogs = null,
+        FakeWriter? writer = null,
+        FakeScanner? scanner = null,
+        FakeGuard? guard = null,
+        FakeSteamDb? steamDb = null,
+        FakeClipboard? clipboard = null)
+    {
+        return new CustomManifestViewModel(
+            store ?? new FakeStore(),
+            dialogs ?? new FakeDialogs(),
+            new FakeFiles(),
+            clipboard ?? new FakeClipboard(),
+            writer ?? new FakeWriter(),
+            scanner ?? new FakeScanner(),
+            guard ?? new FakeGuard(),
+            steamDb ?? new FakeSteamDb(),
+            new FakeLogSink(),
+            new ManualTimeProvider());
+    }
+
+    [Fact]
+    public void LoadSettings_CreatesDefaultPresetWhenEmpty()
+    {
+        var vm = NewVm(store: new FakeStore(new AppSettings()));
+
+        vm.LoadSettings(new AppSettings());
+
+        Assert.Single(vm.Presets);
+        Assert.Equal("默认", vm.Presets[0].Name);
+        Assert.Same(vm.Presets[0], vm.SelectedPreset);
+    }
+
+    [Fact]
+    public void TrySwitchPreset_WhenDirtyAndUserCancels_KeepsSelection()
+    {
+        var settings = new AppSettings();
+        settings.Presets.Add(new CustomManifestPreset { Name = "A", AppId = "1" });
+        settings.Presets.Add(new CustomManifestPreset { Name = "B", AppId = "2" });
+        var vm = NewVm(store: new FakeStore(settings), dialogs: new FakeDialogs { ConfirmResult = false });
+        vm.LoadSettings(settings);
+
+        vm.AppId = "999";   // 弄脏表单
+
+        Assert.False(vm.TrySwitchPreset(vm.Presets[1]));
+        Assert.Equal("A", vm.SelectedPreset!.Name);
+        Assert.Equal("999", vm.AppId);
+    }
+
+    [Fact]
+    public void FieldErrors_RejectsNonNumericAppId()
+    {
+        var vm = NewVm();
+        vm.LoadSettings(new AppSettings());
+
+        vm.AppId = "abc";
+
+        Assert.Contains("数字", vm.FieldErrors["AppId"]);
+        Assert.False(vm.CanGenerate);
+    }
+
+    [Fact]
+    public void NewPreset_RejectsDuplicateNameCaseInsensitively()
+    {
+        var dialogs = new FakeDialogs { PromptResult = "默认" };
+        var vm = NewVm(dialogs: dialogs);
+        vm.LoadSettings(new AppSettings());
+
+        vm.NewPresetCommand.Execute(null);
+
+        Assert.Single(vm.Presets);
+        Assert.Single(dialogs.Infos);
+    }
+}

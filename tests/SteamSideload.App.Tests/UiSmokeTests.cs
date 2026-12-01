@@ -26,6 +26,20 @@ public class UiSmokeTests
         Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(view.DataContext);
     });
 
+    [Fact]
+    public void CustomManifestView_Loads() => OnStaThread(() =>
+    {
+        EnsureApplicationResources();
+
+        var view = new CustomManifestView(
+            new FakeStore(), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
+            new FakeWriter(), new FakeScanner(), new FakeGuard(), new FakeSteamDb(),
+            new FakeLogSink(), new ManualTimeProvider());
+
+        Assert.NotNull(view.Content);
+        Assert.Single(view.ViewModel.Presets);
+    });
+
     internal static void EnsureApplicationResources()
     {
         if (Application.Current != null)
