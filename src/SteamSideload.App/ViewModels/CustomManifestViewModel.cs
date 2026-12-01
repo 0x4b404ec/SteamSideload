@@ -55,6 +55,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
     private PresetItemViewModel? _selectedPreset;
     private bool _suppressRecalculate;
+    private bool _isGenerating;
 
     public CustomManifestViewModel(
         IPresetStore store,
@@ -79,13 +80,31 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         _log = log;
         _clock = clock;
 
+        if (log is LogSink sink)
+        {
+            LogLines = sink.Lines;
+            _logLinesMirrorSink = true;
+        }
+        else
+        {
+            LogLines = new ObservableCollection<string>();
+            _logLinesMirrorSink = false;
+        }
+
         Recalculate();
     }
 
     public ObservableCollection<PresetItemViewModel> Presets { get; } = new();
 
-    public ILogSink Log => _log;
+    /// <summary>
+    /// 界面展示用的日志行。传入真实 <see cref="LogSink"/> 时直接复用它内部的集合
+    /// （避免同一行记录两次），否则退化为本地集合，便于测试断言。
+    /// </summary>
+    public ObservableCollection<string> LogLines { get; }
 
+    private readonly bool _logLinesMirrorSink;
+
+    public ILogSink Log => _log;
     /// <summary>切换预设必须走 <see cref="TrySwitchPreset"/>，这里只用于绑定选中项。</summary>
     public PresetItemViewModel? SelectedPreset
     {
@@ -171,7 +190,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         SelectedPreset = Presets[^1];
         LoadForm(preset);
         PersistSettings();
-        _log.Info($"[预设] 新建：{name}");
+        LogInfo($"[预设] 新建：{name}");
     }
 
     [RelayCommand]
@@ -187,7 +206,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         Presets.Add(new PresetItemViewModel(preset));
         SelectedPreset = Presets[^1];
         PersistSettings();
-        _log.Info($"[预设] 另存为：{name}");
+        LogInfo($"[预设] 另存为：{name}");
     }
 
     [RelayCommand]
@@ -203,7 +222,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
 
         SelectedPreset.Rename(name);
         PersistSettings();
-        _log.Info($"[预设] 重命名：{oldName} → {name}");
+        LogInfo($"[预设] 重命名：{oldName} → {name}");
     }
 
     [RelayCommand]
@@ -230,7 +249,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         SelectedPreset = Presets[0];
         LoadForm(SelectedPreset.Model);
         PersistSettings();
-        _log.Info($"[预设] 删除：{removed.Name}");
+        LogInfo($"[预设] 删除：{removed.Name}");
     }
 
     [RelayCommand]
@@ -238,11 +257,129 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     {
         WriteFormIntoSelectedPreset();
         PersistSettings();
-        _log.Info("[预设] 已保存当前配置");
+        LogInfo("[预设] 已保存当前配置");
         _dialogs.Info("已保存", "当前配置已保存，下次打开自动恢复。");
     }
 
     // ── 基础动作（Task 17 补充 SteamDB 与启动器） ──────────────────────────────
+
+    /// <summary>
+    /// 生成流程（Spec §9）：校验 → 解析库 → Steam 运行检查 → AppID 冲突 → 覆盖确认
+    /// → 预览清单 → 写 ACF + 占位文件。任一步失败即中止，并把原因写进日志与弹窗。
+    /// </summary>
+    [RelayCommand]
+    private Task GenerateAsync()
+    {
+        if (!CanGenerate)
+        {
+            LogWarn("[生成] 表单校验未通过，已阻止生成");
+            _dialogs.Info("无法生成", "还有未填写或格式不正确的字段，请看输入框下方的提示。");
+            return Task.CompletedTask;
+        }
+
+        var form = FormAsPreset();
+        var libraryPath = ResolvedLibraryPath.Trim();
+
+        if (!SteamLocator.IsValidLibrary(libraryPath))
+        {
+            LogError($"[生成] 目标库无效（缺少 steamapps）：{libraryPath}");
+            _dialogs.Info("目标库无效",
+                $"所选库路径不可用：\n{libraryPath}\n\n请到设置页重新选择，或在本页「目标库」中填写含 steamapps 的目录。");
+            return Task.CompletedTask;
+        }
+
+        if (_steamGuard.IsSteamRunning()
+            && !_dialogs.Confirm("Steam 正在运行",
+                "Steam 运行期间写入 ACF 可能在其退出时被回写覆盖。\n\n建议完全退出 Steam（含托盘图标）后再生成。",
+                "我已退出 Steam，继续", "取消"))
+        {
+            LogWarn("[生成] Steam 正在运行，用户取消");
+            return Task.CompletedTask;
+        }
+
+        var steamAppsPath = Path.Combine(libraryPath, "steamapps");
+        var existing = _scanner.Scan(steamAppsPath)
+            .FirstOrDefault(a => string.Equals(a.AppId, form.AppId, StringComparison.Ordinal));
+
+        if (existing != null
+            && !_dialogs.Confirm("AppID 已被占用",
+                $"这个库里已存在 AppID {form.AppId}（{existing.Name}）。\n\n继续将覆盖它的配置，原文件会先备份。",
+                "覆盖", "取消"))
+        {
+            LogWarn($"[生成] AppID {form.AppId} 已存在，用户取消");
+            return Task.CompletedTask;
+        }
+
+        var acfPath = Path.Combine(steamAppsPath, $"appmanifest_{form.AppId}.acf");
+        if (File.Exists(acfPath)
+            && !_dialogs.Confirm("文件已存在", $"检测到配置已存在：\n{acfPath}\n\n是否覆盖？覆盖前会自动备份。", "覆盖", "取消"))
+        {
+            LogWarn("[生成] ACF 已存在，用户取消覆盖");
+            return Task.CompletedTask;
+        }
+
+        var placeholder = string.IsNullOrWhiteSpace(form.PlaceholderFileName)
+            ? form.GameDisplayName + ".exe"
+            : form.PlaceholderFileName;
+
+        if (!PlaceholderNameValidator.TryNormalize(placeholder, out var placeholderRelPath, out var nameError))
+        {
+            LogError($"[生成] 占位文件名不合法：{placeholder}（{nameError}）");
+            _dialogs.Info("占位文件名不合法", $"{placeholder}\n\n{nameError}");
+            return Task.CompletedTask;
+        }
+
+        var placeholderPath = Path.Combine(libraryPath, "steamapps", "common", form.InstallDir, placeholderRelPath);
+        if (!_dialogs.Confirm("确认生成",
+                $"将执行以下写入：\n\n① 配置文件：{acfPath}\n② 占位文件：{placeholderPath}\n\n旧配置会备份为 .bak.<时间戳>，不会改动游戏本体文件。",
+                "生成", "取消"))
+            return Task.CompletedTask;
+
+        _isGenerating = true;
+        Recalculate();
+
+        try
+        {
+            var request = new AcfRequest(
+                form.AppId,
+                form.DepotId,
+                form.GameDisplayName,
+                form.InstallDir,
+                form.BuildId,
+                form.Manifest,
+                form.Language,
+                Path.Combine(_settings.SteamInstallPath.Trim(), "steam.exe"),
+                _settings.SteamId64.Trim());
+
+            var outcome = _writer.Write(request, libraryPath, placeholderRelPath, new WriteOptions(true, true));
+
+            LogInfo($"[生成] 已写入配置：{outcome.AcfPath}");
+            if (outcome.BackupPath != null)
+                LogInfo($"[生成] 原配置已备份：{outcome.BackupPath}");
+            if (outcome.Placeholder.ExeCreated)
+                LogInfo($"[生成] 已创建占位文件：{outcome.Placeholder.ExePath}");
+            else
+                LogInfo($"[生成] 占位文件已存在，跳过：{outcome.Placeholder.ExePath}");
+
+            WriteFormIntoSelectedPreset();
+            PersistSettings();
+
+            _dialogs.Info("生成成功",
+                $"配置已就绪：\n{outcome.AcfPath}\n\n下一步：\n① 完全退出并重启 Steam\n② 点「复制启动命令」\n③ 在 Steam 库右键游戏 → 属性 → 启动选项，粘贴命令");
+        }
+        catch (Exception ex)
+        {
+            LogError($"[生成] 失败：{ex.Message}");
+            _dialogs.Info("生成失败", $"写入过程中出错：\n{ex.Message}");
+        }
+        finally
+        {
+            _isGenerating = false;
+            Recalculate();
+        }
+
+        return Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void BrowseGameExecutable()
@@ -373,7 +510,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     {
         UpdateFieldErrors();
         IsDirty = SelectedPreset != null && !FormEquals(SelectedPreset.Model);
-        CanGenerate = FieldErrors.Count == 0 && HasGlobalConfig;
+        CanGenerate = !_isGenerating && FieldErrors.Count == 0 && HasGlobalConfig;
 
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(CanGenerate));
@@ -444,4 +581,27 @@ public sealed partial class CustomManifestViewModel : ObservableObject
     }
 
     private static bool IsDigits(string value) => value.Trim().All(char.IsDigit);
+
+    // 日志统一出口：真实 LogSink 自己会写进 Lines（界面直接绑定），
+    // 其他实现（测试桩）没有 Lines，这里补一份以便断言与调试。
+    private void LogInfo(string message)
+    {
+        _log.Info(message);
+        if (!_logLinesMirrorSink)
+            LogLines.Add($"[INFO] {message}");
+    }
+
+    private void LogWarn(string message)
+    {
+        _log.Warn(message);
+        if (!_logLinesMirrorSink)
+            LogLines.Add($"[WARN] {message}");
+    }
+
+    private void LogError(string message)
+    {
+        _log.Error(message);
+        if (!_logLinesMirrorSink)
+            LogLines.Add($"[ERROR] {message}");
+    }
 }

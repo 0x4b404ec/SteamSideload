@@ -200,8 +200,14 @@
                     </StackPanel>
                 </Border>
 
-                <Button Content="保存当前配置" Padding="16,8" HorizontalAlignment="Left"
-                        Command="{Binding SaveCurrentCommand}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="生成配置" Padding="20,8"
+                            Background="{StaticResource SideloadAccentBrush}" Foreground="White"
+                            IsEnabled="{Binding CanGenerate}"
+                            Command="{Binding GenerateCommand}" />
+                    <Button Content="保存当前配置" Padding="16,8" Margin="8,0,0,0"
+                            Command="{Binding SaveCurrentCommand}" />
+                </StackPanel>
             </StackPanel>
 
             <!-- 右：引导 + 日志 -->
@@ -230,7 +236,7 @@
                         <Border Background="#FF17191C" BorderBrush="#FF2C3037" BorderThickness="1"
                                 CornerRadius="4" Height="360" Margin="0,8,0,0">
                             <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="8">
-                                <ItemsControl x:Name="LogList" ItemsSource="{Binding Log.Lines}">
+                                <ItemsControl x:Name="LogList" ItemsSource="{Binding LogLines}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <TextBlock Style="{StaticResource SideloadMono}" Text="{Binding}" />

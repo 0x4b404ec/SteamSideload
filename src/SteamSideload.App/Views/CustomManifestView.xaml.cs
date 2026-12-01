@@ -43,11 +43,8 @@ public partial class CustomManifestView : UserControl
         _viewModel.LoadSettings(store.Load());
         PresetBox.SelectedItem = _viewModel.SelectedPreset;
 
-        if (_viewModel.Log is LogSink sink)
-        {
-            sink.Lines.CollectionChanged += OnLogLinesChanged;
-            Unloaded += (_, _) => sink.Lines.CollectionChanged -= OnLogLinesChanged;
-        }
+        _viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
+        Unloaded += (_, _) => _viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
     }
 
     public CustomManifestViewModel ViewModel => _viewModel;
@@ -78,9 +75,5 @@ public partial class CustomManifestView : UserControl
 
     private void DeletePreset_Click(object sender, RoutedEventArgs e) => _viewModel.DeletePresetCommand.Execute(null);
 
-    private void ClearLog_Click(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel.Log is LogSink sink)
-            sink.Lines.Clear();
-    }
+    private void ClearLog_Click(object sender, RoutedEventArgs e) => _viewModel.LogLines.Clear();
 }
