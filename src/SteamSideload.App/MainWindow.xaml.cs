@@ -72,9 +72,11 @@ public partial class MainWindow : FluentWindow
         _settingsItem = new NavigationViewItem
         {
             Content = "设置",
-            Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 },
-            TargetPageType = typeof(SettingsPage)
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 }
         };
+
+        // 自己处理导航：与预设项走同一条路径，避免依赖 NavigationView 的内建跳转。
+        _settingsItem.Click += (_, _) => NavigateTo(typeof(SettingsPage));
 
         return _settingsItem;
     }
