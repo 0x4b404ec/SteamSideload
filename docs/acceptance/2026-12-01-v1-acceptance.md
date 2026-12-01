@@ -1,0 +1,70 @@
+# Steam Sideload v1 验收记录
+
+- 日期：2026-12-01
+- 版本：v0.1.0（提交见 `git log`）
+- 环境：Windows 11（26100）、.NET SDK 10.0.404、运行时 .NET 8.0.34 / 10.0.15
+- 本机 Steam：`D:\Program Files (x86)\Steam`（1 个库）
+
+> 结论先行：**代码层全部通过（81 个自动化测试全绿，发布产物可运行，Steam 探测成功）**；
+> **ACF 在真 Steam 中的行为（库内状态、是否触发校验、是否必须重启）尚未验证** ——
+> 这几项需要向用户真实库写入文件并重启 Steam，属于本工作区之外的副作用，留待用户在场时执行。
+> 在此之前，ACF 模板的 `StateFlags=4` 与 `AutoUpdateBehavior=1` 属于 **provisional**。
+
+## 1. 自动化测试
+
+| 测试工程 | 用例数 | 结果 |
+|---|---|---|
+| `SteamSideload.Core.Tests` | 58 | 全绿 |
+| `SteamSideload.App.Tests` | 24 | 全绿 |
+| 合计 | 82 | 全绿 |
+
+命令：`dotnet test`（解决方案根目录）。
+
+覆盖的关键行为：
+
+- ACF 全文逐字段值、`\` 转义为 `\\`、CRLF 换行、空字段抛 `ArgumentException`
+- 占位文件名：绝对路径 / `..` 穿越 / 非法字符 / Windows 保留名（`CON`、`NUL`、`COM1`）全部拒绝；`Sub/Launcher` 自动补 `.exe`
+- 占位文件：目录与子目录创建、**已存在文件不覆盖**（内容与时间戳不变）、越界路径抛异常
+- ACF 写入：新写 / 覆盖备份 / 禁用覆盖时抛异常 / 备份保留 5 份 / 目标被占用时不改动原文件 / 缺 `steamapps` 抛异常
+- 启动命令：带参数、不带参数、中文与空格路径
+- Steam 探测：`libraryfolders.vdf` 解析（含中文路径与 `\\` 转义）、垃圾输入返回空、库有效性判定、**本机真实探测**（`D:\Program Files (x86)\Steam`）
+- 库扫描：读取 AppID 与名称、损坏清单跳过并告警、目录不存在返回空
+- 预设持久化：往返序列化、缺文件返回空、损坏文件备份改名、便携模式判定、无 BOM
+- SteamDB 客户端：字段映射、缺 `launch` 时返回空串、错误状态/非 JSON/超时均返回 null
+- 日志：时间戳与级别、写盘、按天轮转与旧文件清理
+- 生成编排：Steam 运行中阻断、AppID 冲突确认、库路径无效阻断、预设库覆盖生效、占位名留空回落到 `<显示名>.exe`
+- 表单：预设 CRUD、脏切换确认、字段级校验、错误只在字段被碰过后显示
+- 视图：`SettingsView` / `CustomManifestView` 在 STA 线程 + AdonisUI 资源下可正常构造（XAML 资源与绑定错误会直接失败）
+
+## 2. 发布产物
+
+```
+dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
+```
+
+- 结果：10 个文件，合计 **0.87 MB**（框架依赖，需 .NET 8 Desktop Runtime）
+- `publish\SteamSideload.exe` 双击可启动，窗口标题「Steam 侧载助手」，进程稳定不退出
+
+## 3. 手工验证（真实运行）
+
+| 项目 | 结果 | 证据 |
+|---|---|---|
+| 程序启动无异常 | 通过 | 进程存活 4s+，窗口标题正确 |
+| AdonisUI 深色主题渲染 | 通过 | 窗口截图，卡片/导航/日志区正常 |
+| 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
+| Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
+| 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |
+| SteamDB 接口可用性 | 部分 | 开发期用 curl 实测 `api.steamcmd.net/v1/info/3513350` 返回 buildid 与 manifest；应用内 UI 路径未点测 |
+
+## 4. 待验证（需真实 Steam 库写入 + 重启 Steam）
+
+| # | 项目 | 为什么没做 | 验证方法 |
+|---|---|---|---|
+| 1 | 库中显示「开始游戏」还是「安装」 | 需要写入用户真实库并重启 Steam | 生成鸣潮条目 → 重启 Steam → 看按钮文案；若为「安装」，把 `StateFlags` 改为 `1026` 并重测 |
+| 2 | `AutoUpdateBehavior=1` + `LastUpdated=0` 是否触发校验/下载 | 同上，且可能触发大流量下载 | 生成后观察库里是否出现「更新/校验」 |
+| 3 | 不重启 Steam 是否刷新 | 同上 | 生成后不重启，看库内是否出现条目 |
+| 4 | 0 字节占位 + 启动选项是否拉起真实 exe | 需要真实启动游戏 | 粘贴启动命令后点「开始游戏」，确认进程是真实客户端 |
+
+补充：第 4 项在参考实现（WutheringWavesSteamHelper v3.0.0）中已被大量用户验证可行，属低风险；第 1–3 项不同 Steam 版本行为可能不同，必须以实测为准。
+
+**待办**：以上四项验证完成后，把结论回填到 `docs/design/steam-sideload-v1.md` §8，并把本文件对应行的「待验证」改为「通过/失败 + 现象」。

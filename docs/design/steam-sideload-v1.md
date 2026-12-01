@@ -1,6 +1,6 @@
 # Steam Sideload v1 设计文档
 
-- 状态：待评审
+- 状态：v0.1.0 已实现；真机 ACF 行为验证待执行（见 `docs/acceptance/2026-12-01-v1-acceptance.md`）
 - 日期：2026-12-01
 - 目标读者：实现者（本人/后续协作者）
 - 参考实现：`iRyougi/WutheringWavesSteamHelper` v3.0.0（MIT），只借鉴行为与 ACF 字段，不复制代码
@@ -449,6 +449,8 @@ Generate()
 - `StateFlags=4` 在库里显示"开始游戏"还是"安装"。
 - `AutoUpdateBehavior=1` + `LastUpdated=0` 是否触发 Steam 校验下载。
 - 写入后不重启 Steam 是否刷新（界面/进程重启的差异）。
+
+> 2026-12-01 状态：以上三项**尚未验证**。代码与发布产物已通过全部自动化测试，但真机 ACF 行为需要写入用户真实 Steam 库并重启 Steam，留待用户在场时执行。在此之前 §8 的 `StateFlags`、`AutoUpdateBehavior` 属 provisional 值。
 
 ## 15. 命名与分发
 

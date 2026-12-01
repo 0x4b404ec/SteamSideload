@@ -42,6 +42,20 @@ public class SteamLocatorTests
     }
 
     [Fact]
+    public void Detect_ReturnsConsistentEnvironmentOnThisMachine()
+    {
+        var environment = new SteamLocator().Detect();
+
+        // 本机未装 Steam 时没有可断言的探测结果；装了就必须自洽。
+        if (environment.SteamInstallPath == null)
+            return;
+
+        Assert.True(File.Exists(environment.SteamExePath), $"steam.exe 不存在：{environment.SteamExePath}");
+        Assert.NotEmpty(environment.Libraries);
+        Assert.All(environment.Libraries, l => Assert.True(Directory.Exists(l.SteamAppsPath)));
+    }
+
+    [Fact]
     public void IsValidLibrary_RequiresSteamAppsDirectory()
     {
         using var tmp = new TempDirectory();

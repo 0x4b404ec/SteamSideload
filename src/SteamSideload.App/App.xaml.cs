@@ -26,6 +26,11 @@ public partial class App : Application
         var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
         log.Info($"Steam 侧载助手 v{version} 启动");
 
+        var environment = Services.Locator.Detect();
+        log.Info(environment.SteamInstallPath == null
+            ? "未探测到 Steam 安装目录，需在设置页手动填写"
+            : $"已探测到 Steam：{environment.SteamInstallPath}（{environment.Libraries.Count} 个库）");
+
         var window = new MainWindow(Services);
         MainWindow = window;
         window.Show();

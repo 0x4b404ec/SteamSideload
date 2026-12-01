@@ -1,0 +1,76 @@
+# Steam 侧载助手（SteamSideload）
+
+把非 Steam 渠道安装的国服游戏登记进 Steam 库：在 Steam 里统一启动、计时、显示好友状态，并用 Steam 覆盖层。
+
+原理是生成 `steamapps\appmanifest_<AppID>.acf` 和一个占位可执行文件，再用 Steam 的「启动选项」把启动目标替换成你本机的真实客户端。工具只读写本机 Steam 数据文件，不分发游戏内容、不修改游戏本体、不绕过 DRM。
+
+- 状态：v0.1.0（可自用/内测）；ACF 模板的真机验证项见 `docs/acceptance/2026-12-01-v1-acceptance.md`
+- 设计与计划：`docs/design/steam-sideload-v1.md`、`docs/plans/2026-12-01-steam-sideload-v1.md`
+
+## 用它能做什么
+
+- **自定义 Manifest**：填 AppID / DepotID / 显示名 / 安装目录名 / 语言 / 真实 exe / 启动器 / 启动参数 / 占位文件名 / BuildID / Manifest
+- **一键补全**：按 AppID + DepotID 从 `api.steamcmd.net` 拉取名称、安装目录、占位文件名、BuildID、Depot manifest
+- **多预设**：新建 / 另存为 / 重命名 / 删除，切换时提示未保存改动；每条预设可单独指定目标 Steam 库
+- **安全生成**：Steam 运行中阻断、AppID 冲突检测、覆盖前自动备份（保留最近 5 份）、生成前预览写入清单
+- **复制启动命令**：`"<真实exe>" <参数> %command%` 一键进剪贴板
+- **打开游戏启动器**：国服客户端通常要先跑启动器更新
+- **日志**：界面实时显示，同时按天落盘
+
+## 五步用起来
+
+1. **设置**：确认 Steam 安装路径、默认库路径、SteamID64（点「自动探测」通常能自动填好）
+2. **填参数**：AppID / DepotID 填好后点「从 SteamDB 自动获取」，其余字段会自动带出
+3. **选真实 exe**：选游戏客户端主程序（例如 `Client-Win64-Shipping.exe`），不是启动器
+4. **生成配置**：确认预览清单 → 写入 ACF 与占位文件
+5. **接上启动命令**：点「复制启动命令」→ Steam 库右键游戏 → 属性 → 启动选项 → 粘贴 → **重启 Steam**
+
+> 第 5 步不能省。只生成 ACF 时，Steam 会去启动占位文件而不是游戏本体。
+
+## 系统要求
+
+- Windows 10 1809+ / Windows 11，x64
+- .NET 8 Desktop Runtime（框架依赖发布）。也可自行改成自包含发布，代价是体积从约 1 MB 涨到 60 MB+
+- 已安装 Steam 客户端，且目标游戏的国服客户端已装好
+
+## 常见问题
+
+**生成时提示「Steam 正在运行」**
+Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被覆盖。完全退出 Steam（含右下角托盘）后再生成。
+
+**库里显示「安装」而不是「开始游戏」**
+`StateFlags` 与实际状态不符。先用「生成配置」重写一次再重启 Steam；仍不对请把 `docs/acceptance` 里的记录补上（这是待实测项）。
+
+**Steam 提示找不到可执行文件（missing executable）**
+占位文件名必须等于 Steam appinfo 登记的名字。点「从 SteamDB 自动获取」会带出 `launcher.exe` 这类值；自动获取不到时会提示手填。
+
+**Steam 提示在校验/下载**
+不要在 Steam 里对该游戏点「验证文件完整性」或「更新」，那会用官方启动器替换掉占位文件。必要时重新生成一次。
+
+**路径里带中文或空格**
+程序会自动给启动命令整体加引号，无需手动处理。
+
+## 开发
+
+```powershell
+dotnet build                    # 编译
+dotnet test                     # 81 个单测
+dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
+```
+
+结构：
+
+```
+src/SteamSideload.Core   # 业务层，零 UI 依赖（ACF 生成、写入、Steam 探测、SteamDB、持久化、日志）
+src/SteamSideload.App    # WPF + AdonisUI + CommunityToolkit.Mvvm
+tests/                   # Core 单测 + App 视图模型单测与 XAML 冒烟
+docs/                    # 设计文档、实现计划、验收记录
+```
+
+## 免责声明
+
+本工具仅修改本机 Steam 客户端的数据文件，用于个人使用；不提供、不分发任何游戏内容，不绕过任何 DRM 或反作弊。使用产生的任何后果由使用者自负，请支持正版。
+
+## 许可
+
+MIT
