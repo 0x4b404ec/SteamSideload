@@ -73,7 +73,7 @@
             </StackPanel>
 
             <!-- 关于：信息集中在这里，链接与更新检查都由视图模型提供，XAML 里不写 URL -->
-            <Border Style="{StaticResource SideloadCard}" Margin="0,20,0,0">
+            <Border x:Name="AboutCard" Style="{StaticResource SideloadCard}" Margin="0,20,0,0">
                 <StackPanel>
                     <TextBlock Text="关于" Style="{StaticResource SideloadH2}" />
 
@@ -99,6 +99,12 @@
                     <Border Height="1" Margin="0,16,0,4"
                             Background="{DynamicResource DividerStrokeColorDefaultBrush}" />
 
+                    <!-- 从侧栏「可更新」入口跳过来时的引导；用户点过检查后自动消失 -->
+                    <TextBlock Text="{Binding UpdateCallout, Mode=OneWay}"
+                               Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                               Visibility="{Binding UpdateCallout, Converter={StaticResource NonEmpty}}" />
+
                     <!-- 检查更新 -->
                     <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
@@ -110,7 +116,8 @@
                             <TextBlock Text="检查是否有新版本可用"
                                        Style="{StaticResource SideloadCaption}" Margin="0,2,0,0" />
                         </StackPanel>
-                        <ui:Button Grid.Column="1" Content="检查更新" VerticalAlignment="Center"
+                        <ui:Button x:Name="CheckUpdateButton" Grid.Column="1" Content="检查更新"
+                                   VerticalAlignment="Center"
                                    Command="{Binding CheckUpdateCommand}" />
                     </Grid>
 

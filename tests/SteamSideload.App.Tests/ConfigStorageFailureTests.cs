@@ -1,5 +1,6 @@
 using System.IO;
 
+using SteamSideload.App.Infrastructure;
 using SteamSideload.App.Tests.TestSupport;
 using SteamSideload.App.ViewModels;
 using SteamSideload.Core.Models;
@@ -20,7 +21,7 @@ public class ConfigStorageFailureTests
         var store = new FakeStore { ThrowOnSave = new IOException("无法写入配置目录：C:\\Program Files\\SteamSideload\\config") };
         var dialogs = new FakeDialogs();
         var vm = new SettingsViewModel(new SettingsCoordinator(store), new FakeLocator(), dialogs,
-            new FakeUpdateChecker(), new FakeUrlLauncher());
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher());
 
         vm.SteamInstallPath = @"C:\Steam";
         vm.DefaultLibraryPath = @"C:\Steam";

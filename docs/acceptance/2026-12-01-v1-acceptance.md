@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 145 | 全绿 |
-| `SteamSideload.App.Tests` | 73 | 全绿 |
-| 合计 | 218 | 全绿 |
+| `SteamSideload.App.Tests` | 80 | 全绿 |
+| 合计 | 225 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -79,6 +79,7 @@
 | 目标库统一走设置 | 单测通过 | `TargetLibraryPolicyTests`：旧预设的目标库值在打开时被清空、`ResolvedLibraryPath` 等于设置里的路径、且不会因此被判定为"未保存改动" |
 | 设置页「关于」区块 | 通过 | 截图：图标 + 名称 + `版本 v0.1.0（Beta）` + 版权、分隔线、检查更新按钮、三个蓝色链接、底部 InfoBar |
 | 检查更新（GitHub Releases API） | 通过 | 实测 `api.github.com/repos/0x4b404ec/SteamSideload/releases/latest` 返回 `tag_name: v0.1.0` 与两个资产；Core 侧 24 个用例覆盖版本比较/404/非 2xx/坏 JSON/超时，App 侧 8 个用例覆盖四种结局的文案与"查不到 ≠ 已最新" |
+| 侧栏「可更新」入口 | 通过 | 截图：版本号上方出现蓝色 `⬇ v0.1.0 可更新`；点击后跳到设置页、滚到「关于」并显示蓝色引导语 `检测到新版本 v0.1.0，点右侧「检查更新」查看详情并下载。`（临时把当前版本改成 0.0.9 触发，验证后已还原） |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

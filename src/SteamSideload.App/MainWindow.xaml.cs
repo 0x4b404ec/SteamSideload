@@ -22,6 +22,7 @@ public partial class MainWindow : FluentWindow
     private readonly CustomManifestPage _manifestPage;
     private readonly SettingsPage _settingsPage;
     private readonly CachedPageProvider _pages;
+    private readonly UpdateCoordinator _updateState;
 
     private NavigationViewItem? _settingsItem;
     private readonly Wpf.Ui.NavigationService _navigation;
@@ -61,6 +62,11 @@ public partial class MainWindow : FluentWindow
         // 启动阶段（配置损坏、目录不可写）就可能已经报过错，这里补一次初始状态。
         RefreshErrorIndicator();
 
+        // 更新入口与设置页共享同一个协调器：任一处查到新版本，侧栏都会亮起来。
+        _updateState = services.UpdateState;
+        _updateState.Changed += (_, _) => Dispatcher.Invoke(RefreshUpdateIndicator);
+        RefreshUpdateIndicator();
+
         RootNavigation.SetPageProviderService(_pages);
         _navigation = new Wpf.Ui.NavigationService(_pages);
         _navigation.SetNavigationControl(RootNavigation);
@@ -72,7 +78,36 @@ public partial class MainWindow : FluentWindow
         CustomManifestPage.NavigateToSettings += () => NavigateTo(typeof(SettingsPage));
 
         RebuildSidebar();
-        Loaded += (_, _) => NavigateTo(typeof(CustomManifestPage));
+        Loaded += (_, _) =>
+        {
+            NavigateTo(typeof(CustomManifestPage));
+            _ = CheckForUpdateOnStartupAsync();
+        };
+    }
+
+    /// <summary>
+    /// 启动时静默查一次更新：有新版本才在侧栏露出入口。
+    /// 没网、超时、GitHub 报错都当没发生——启动不该被一次网络请求打扰。
+    /// </summary>
+    private async Task CheckForUpdateOnStartupAsync()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await _updateState.CheckSilentlyAsync(cts.Token);
+    }
+
+    /// <summary>侧栏底部的更新入口：只在确认有新版本时显示。</summary>
+    private void RefreshUpdateIndicator()
+    {
+        var hasUpdate = _updateState.HasUpdate;
+        UpdateButton.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        UpdateButtonText.Text = hasUpdate ? $"v{_updateState.LatestVersion} 可更新" : "";
+    }
+
+    private void UpdateAvailable_Click(object sender, RoutedEventArgs e)
+    {
+        // 不在侧栏直接检查，而是把人带到「关于」：那里有完整说明和下载入口。
+        NavigateTo(typeof(SettingsPage));
+        _settingsPage.PromptUpdateCheck(_updateState.LatestVersion ?? "");
     }
 
     /// <summary>标题栏左侧的小图标（与任务栏图标同源，用头部裁剪版避免糊）。</summary>

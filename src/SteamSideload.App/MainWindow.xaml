@@ -60,12 +60,30 @@
                         </StackPanel>
                     </ui:Button>
 
+                    <!-- 有新版本时出现在版本号上方；点击跳到设置页的「关于」 -->
+                    <ui:Button x:Name="UpdateButton"
+                               HorizontalAlignment="Left"
+                               Margin="6,0,0,6"
+                               Padding="10,5"
+                               Visibility="Collapsed"
+                               ToolTip="有新版本可用，点击查看"
+                               Click="UpdateAvailable_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock x:Name="UpdateButtonText"
+                                       Margin="6,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                    </ui:Button>
+
                     <TextBlock x:Name="VersionText"
                                Margin="8,0,0,0"
                                FontSize="11"
                                Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                </StackPanel>
-            </ui:NavigationView.PaneFooter>
+                </StackPanel>            </ui:NavigationView.PaneFooter>
         </ui:NavigationView>
     </Grid>
 </ui:FluentWindow>

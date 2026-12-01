@@ -32,7 +32,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SettingsCoordinator settings,
         ISteamLocator locator,
         IDialogService dialogs,
-        IUpdateChecker updates,
+        UpdateCoordinator updates,
         IUrlLauncher links)
     {
         _settings = settings;

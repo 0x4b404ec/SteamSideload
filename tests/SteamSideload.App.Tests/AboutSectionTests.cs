@@ -24,7 +24,8 @@ public class AboutSectionTests
         };
 
         var vm = new SettingsViewModel(
-            new SettingsCoordinator(new FakeStore()), new FakeLocator(), dialogs, updates, links);
+            new SettingsCoordinator(new FakeStore()), new FakeLocator(), dialogs,
+            new UpdateCoordinator(updates), links);
 
         return (vm, links, dialogs);
     }

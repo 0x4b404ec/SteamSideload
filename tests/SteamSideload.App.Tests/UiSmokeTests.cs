@@ -26,10 +26,18 @@ public class UiSmokeTests
 
         var settings = new SettingsPage(
             new SettingsCoordinator(new FakeStore()), new FakeLocator(), new FakeDialogs(), new FakeFiles(),
-            new FakeUpdateChecker(), new FakeUrlLauncher());
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher());
 
         Assert.NotNull(settings.Content);
         Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(settings.DataContext);
+
+        // 从侧栏「可更新」入口跳过来：只在「关于」留一行引导，不替用户发起检查。
+        settings.PromptUpdateCheck("0.2.0");
+        var settingsVm = Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(settings.DataContext);
+        Assert.Contains("0.2.0", settingsVm.UpdateCallout);
+        Assert.Contains("检查更新", settingsVm.UpdateCallout);
+        Assert.False(settingsVm.IsCheckingUpdate);
+        Assert.Equal("", settingsVm.UpdateStatus);
 
         var manifestVm = new SteamSideload.App.ViewModels.CustomManifestViewModel(
             new SettingsCoordinator(new FakeStore()), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),

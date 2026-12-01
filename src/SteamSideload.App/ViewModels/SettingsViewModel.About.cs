@@ -16,7 +16,7 @@ public sealed partial class SettingsViewModel
     /// <summary>GitHub 在部分网络下会挂很久；超过这个时长就报超时，不让按钮一直转。</summary>
     private static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly IUpdateChecker _updates;
+    private readonly UpdateCoordinator _updates;
     private readonly IUrlLauncher _links;
 
     public string AppName => AppInfo.ProductName;
@@ -33,6 +33,13 @@ public sealed partial class SettingsViewModel
     [ObservableProperty]
     private string _updateStatus = "";
 
+    /// <summary>
+    /// 从侧栏「可更新」入口跳过来时显示的引导语，提示用户点右侧的检查按钮。
+    /// 用户真正点过检查后清掉，避免引导语一直挂在那里。
+    /// </summary>
+    [ObservableProperty]
+    private string _updateCallout = "";
+
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
@@ -41,6 +48,7 @@ public sealed partial class SettingsViewModel
             return;
 
         IsCheckingUpdate = true;
+        UpdateCallout = "";
         UpdateStatus = "正在检查…";
 
         try

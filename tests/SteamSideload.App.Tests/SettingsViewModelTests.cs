@@ -1,3 +1,4 @@
+using SteamSideload.App.Infrastructure;
 using SteamSideload.App.Tests.TestSupport;
 using SteamSideload.App.ViewModels;
 using SteamSideload.Core.Models;
@@ -12,7 +13,7 @@ public class SettingsViewModelTests
         new(new SettingsCoordinator(store ?? new FakeStore()),
             locator ?? new FakeLocator(),
             dialogs ?? new FakeDialogs(),
-            new FakeUpdateChecker(),
+            new UpdateCoordinator(new FakeUpdateChecker()),
             new FakeUrlLauncher());
 
     [Fact]
@@ -72,11 +73,12 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()    {
+    public void Save_PersistsIntoCoordinatorSoCustomPageSeesIt()
+    {
         using var lib = new TempDir(withSteamApps: true);
         var coordinator = new SettingsCoordinator(new FakeStore());
         var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs(),
-            new FakeUpdateChecker(), new FakeUrlLauncher());
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher());
 
         vm.SteamInstallPath = @"C:\Steam";
         vm.DefaultLibraryPath = lib.Path;

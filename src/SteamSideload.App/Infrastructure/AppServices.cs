@@ -36,7 +36,9 @@ public sealed class AppServices
         Files = new FilePickerService();
         ClipboardService = new ClipboardService();
         Links = new ShellUrlLauncher();
-        Updates = new GithubUpdateChecker(new HttpClient(), AppInfo.Repository, AppInfo.Version);
+        var checker = new GithubUpdateChecker(new HttpClient(), AppInfo.Repository, AppInfo.Version);
+        Updates = checker;
+        UpdateState = new UpdateCoordinator(checker);
     }
 
     public ILogSink Log { get; }
@@ -55,4 +57,7 @@ public sealed class AppServices
     public IClipboardService ClipboardService { get; }
     public IUrlLauncher Links { get; }
     public IUpdateChecker Updates { get; }
+
+    /// <summary>侧栏更新入口与设置页共享的更新状态。</summary>
+    public UpdateCoordinator UpdateState { get; }
 }
