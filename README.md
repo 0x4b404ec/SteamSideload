@@ -54,7 +54,7 @@ Steam 退出时会把内存里的应用状态回写，运行期间写 ACF 会被
 
 ```powershell
 dotnet build                    # 编译
-dotnet test                     # 112 个单测
+dotnet test                     # 111 个单测
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 ```
 
@@ -62,7 +62,7 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 
 ```
 src/SteamSideload.Core   # 业务层，零 UI 依赖（ACF 生成、写入、Steam 探测、SteamDB、持久化、日志）
-src/SteamSideload.App    # WPF + AdonisUI + CommunityToolkit.Mvvm
+src/SteamSideload.App    # WPF + WPF UI（FluentWindow/NavigationView）+ CommunityToolkit.Mvvm
 tests/                   # Core 单测 + App 视图模型单测与 XAML 冒烟
 docs/                    # 设计文档、实现计划、验收记录
 ```

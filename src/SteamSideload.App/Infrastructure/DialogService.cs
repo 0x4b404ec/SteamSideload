@@ -1,6 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 
+// WPF UI 也有同名控件（TextBlock/Button/TextBox），这里显式区分，避免歧义。
+using FluentWindow = Wpf.Ui.Controls.FluentWindow;
+using UiButton = Wpf.Ui.Controls.Button;
+using UiTextBox = Wpf.Ui.Controls.TextBox;
+using ControlAppearance = Wpf.Ui.Controls.ControlAppearance;
+using TextBlock = System.Windows.Controls.TextBlock;
+
 namespace SteamSideload.App.Infrastructure;
 
 public interface IDialogService
@@ -14,26 +21,47 @@ public interface IDialogService
 }
 
 /// <summary>
-/// 基于 WPF 原生对话框的实现。AdonisUI 的主题化 MessageBox 需要额外处理 owner，
-/// v1 先用系统对话框保证任何 DPI/主题下都能正常显示。
+/// 基于 WPF UI 的对话框实现。确认框与输入框都是 FluentWindow，
+/// 且默认焦点落在「取消」上——这些确认通向覆盖用户真实文件，回车不能等于同意。
 /// </summary>
 public sealed class DialogService : IDialogService
 {
-    public void Info(string title, string message) =>
-        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+    public void Info(string title, string message)
+    {
+        var body = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 };
+        var ok = new UiButton
+        {
+            Content = "确定",
+            Appearance = ControlAppearance.Primary,
+            IsDefault = true,
+            MinWidth = 96,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
+        panel.Children.Add(body);
+        panel.Children.Add(ok);
+
+        var window = CreateWindow(title, panel);
+        ok.Click += (_, _) => window.DialogResult = true;
+        window.ShowDialog();
+    }
 
     public bool Confirm(string title, string message, string primaryText = "确定", string closeText = "取消")
     {
-        // 这些确认框都通向"覆盖用户库里的真实文件"，默认焦点必须落在取消上（评审 I8）。
         var confirmed = false;
 
-        var primary = new Button
+        var body = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 };
+
+        var primary = new UiButton
         {
             Content = primaryText,
-            MinWidth = 96,
+            Appearance = ControlAppearance.Danger,
+            MinWidth = 110,
             Margin = new Thickness(0, 0, 8, 0)
         };
-        var close = new Button
+
+        var close = new UiButton
         {
             Content = closeText,
             MinWidth = 96,
@@ -45,26 +73,16 @@ public sealed class DialogService : IDialogService
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 16, 0, 0)
+            Margin = new Thickness(0, 20, 0, 0)
         };
         buttons.Children.Add(primary);
         buttons.Children.Add(close);
 
-        var panel = new StackPanel { Margin = new Thickness(20), MaxWidth = 560 };
-        panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
+        panel.Children.Add(body);
         panel.Children.Add(buttons);
 
-        var window = new Window
-        {
-            Title = title,
-            Content = panel,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Application.Current?.MainWindow,
-            ShowInTaskbar = false
-        };
-
+        var window = CreateWindow(title, panel);
         primary.Click += (_, _) =>
         {
             confirmed = true;
@@ -76,39 +94,62 @@ public sealed class DialogService : IDialogService
 
     public string? Prompt(string title, string defaultText)
     {
-        var input = new TextBox { Text = defaultText, Margin = new Thickness(0, 8, 0, 0), MinWidth = 280 };
+        var input = new UiTextBox
+        {
+            Text = defaultText,
+            Margin = new Thickness(0, 8, 0, 0),
+            MinWidth = 300
+        };
 
-        var ok = new Button { Content = "确定", IsDefault = true, Width = 80, Margin = new Thickness(0, 0, 8, 0) };
-        var cancel = new Button { Content = "取消", IsCancel = true, Width = 80 };
+        var ok = new UiButton
+        {
+            Content = "确定",
+            Appearance = ControlAppearance.Primary,
+            MinWidth = 96,
+            IsDefault = true,
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+
+        var cancel = new UiButton
+        {
+            Content = "取消",
+            MinWidth = 96,
+            IsCancel = true
+        };
 
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 12, 0, 0)
+            Margin = new Thickness(0, 20, 0, 0)
         };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
 
-        var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = "名称", FontWeight = FontWeights.Medium });
+        var panel = new StackPanel { Margin = new Thickness(24), MinWidth = 320 };
+        panel.Children.Add(new TextBlock { Text = "名称" });
         panel.Children.Add(input);
         panel.Children.Add(buttons);
 
-        var window = new Window
-        {
-            Title = title,
-            Content = panel,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = Application.Current?.MainWindow,
-            ShowInTaskbar = false
-        };
-
+        var window = CreateWindow(title, panel);
         ok.Click += (_, _) => window.DialogResult = true;
-        input.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        input.Loaded += (_, _) =>
+        {
+            input.Focus();
+            input.SelectAll();
+        };
 
         return window.ShowDialog() == true ? input.Text : null;
     }
+
+    private static FluentWindow CreateWindow(string title, UIElement content) => new()
+    {
+        Title = title,
+        Content = content,
+        SizeToContent = SizeToContent.WidthAndHeight,
+        ResizeMode = ResizeMode.NoResize,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        Owner = Application.Current?.MainWindow,
+        ShowInTaskbar = false
+    };
 }

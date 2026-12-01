@@ -15,8 +15,8 @@
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
 | `SteamSideload.Core.Tests` | 76 | 全绿 |
-| `SteamSideload.App.Tests` | 36 | 全绿 |
-| 合计 | 112 | 全绿 |
+| `SteamSideload.App.Tests` | 35 | 全绿 |
+| 合计 | 111 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -34,7 +34,7 @@
 - 日志：时间戳与级别、写盘、按天轮转与旧文件清理
 - 生成编排：Steam 运行中阻断、AppID 冲突确认、库路径无效阻断、预设库覆盖生效、占位名留空回落到 `<显示名>.exe`
 - 表单：预设 CRUD、脏切换确认、字段级校验、错误只在字段被碰过后显示
-- 视图：`SettingsView` / `CustomManifestView` 在 STA 线程 + AdonisUI 资源下可正常构造（XAML 资源与绑定错误会直接失败）
+- 视图：`SettingsPage` / `CustomManifestPage` 在 STA 线程 + 真实 `App.xaml`（WPF UI 主题字典）下可正常构造（XAML 资源与控件解析错误会直接失败；绑定路径错误不会）
 
 ## 2. 发布产物
 
@@ -42,7 +42,7 @@
 dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained false -o publish
 ```
 
-- 结果：10 个文件，合计 **0.87 MB**（框架依赖，需 .NET 8 Desktop Runtime）
+- 结果：10 个文件，合计 **6.71 MB**（框架依赖，需 .NET 8 Desktop Runtime；其中 `Wpf.Ui.dll` 约 6.5 MB，是 UI 库自身成本）
 - `publish\SteamSideload.exe` 双击可启动，窗口标题「Steam 侧载助手」，进程稳定不退出
 
 ## 3. 手工验证（真实运行）
@@ -50,7 +50,8 @@ dotnet publish src\SteamSideload.App -c Release -r win-x64 --self-contained fals
 | 项目 | 结果 | 证据 |
 |---|---|---|
 | 程序启动无异常 | 通过 | 进程存活 4s+，窗口标题正确 |
-| AdonisUI 深色主题渲染 | 通过 | 窗口截图，卡片/导航/日志区正常 |
+| WPF UI 主题渲染（Mica + NavigationView） | 通过 | 窗口截图：FluentWindow 标题栏、导航选中态、InfoBar 警告条正常 |
+| 设置页渲染 | 部分 | 页面构造冒烟测试通过；UI 自动化无法驱动 NavigationView 选中项，未截图 |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

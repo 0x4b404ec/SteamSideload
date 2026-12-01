@@ -1,41 +1,40 @@
-﻿<UserControl x:Class="SteamSideload.App.Views.CustomManifestView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:inf="clr-namespace:SteamSideload.App.Infrastructure"
-             FontFamily="Microsoft YaHei UI">
+<Page x:Class="SteamSideload.App.Views.CustomManifestPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:inf="clr-namespace:SteamSideload.App.Infrastructure"
+      FontFamily="Microsoft YaHei UI"
+      Background="Transparent">
 
-    <UserControl.Resources>
+    <Page.Resources>
         <inf:NonEmptyStringToVisibilityConverter x:Key="NonEmpty" />
-        <inf:InverseBoolToVisibilityConverter x:Key="InverseBool" />
         <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
-    </UserControl.Resources>
+    </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="24">
+        <Grid Margin="24,16,24,24">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="520" />
+                <ColumnDefinition Width="*" MinWidth="440" />
                 <ColumnDefinition Width="340" />
             </Grid.ColumnDefinitions>
 
             <!-- 左：表单 -->
-            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+            <StackPanel Grid.Column="0" Margin="0,0,20,0">
 
                 <TextBlock Text="自定义 Manifest" Style="{StaticResource SideloadH1}" />
-                <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,16"
+                <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,16"
                            Text="把非 Steam 渠道安装的国服游戏登记进 Steam 库：生成 ACF 与占位文件，再用启动命令指向真实客户端。" />
 
-                <!-- 全局配置缺失时必须有可操作提示，不能只留一个灰按钮（评审 I5） -->
-                <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16"
-                        BorderBrush="#FFC9A227"
-                        Visibility="{Binding HasGlobalConfig, Converter={StaticResource InverseBool}}">
-                    <StackPanel>
-                        <TextBlock Text="请先在「设置」中配置 Steam 全局参数" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
-                                   Text="生成 ACF 需要三项：Steam 安装路径、默认库路径、SteamID64。" />
-                        <Button Content="去设置" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Padding="12,4" Click="GoSettings_Click" />
-                    </StackPanel>
-                </Border>
+                <ui:InfoBar x:Name="GlobalConfigBar"
+                            Severity="Warning"
+                            Title="请先在「设置」中配置 Steam 全局参数"
+                            Message="生成 ACF 需要三项：Steam 安装路径、默认库路径、SteamID64。"
+                            IsClosable="False"
+                            IsOpen="{Binding IsGlobalConfigMissing, Mode=OneWay}"
+                            Margin="0,0,0,6" />
+                <ui:Button Content="去设置" Padding="14,6" HorizontalAlignment="Left" Margin="0,0,0,16"
+                           Click="GoSettings_Click"
+                           Visibility="{Binding IsGlobalConfigMissing, Converter={StaticResource BoolVisible}}" />
 
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
@@ -51,11 +50,10 @@
                             <ComboBox x:Name="PresetBox"
                                       ItemsSource="{Binding Presets}"
                                       DisplayMemberPath="Name"
-                                      SelectionChanged="Preset_SelectionChanged" />
-                            <Button Grid.Column="1" Content="新建" Margin="8,0,0,0" Click="NewPreset_Click" />
-                            <Button Grid.Column="2" Content="另存为" Margin="8,0,0,0" Click="SaveAsPreset_Click" />
-                            <Button Grid.Column="3" Content="重命名" Margin="8,0,0,0" Click="RenamePreset_Click" />
-                            <Button Grid.Column="4" Content="删除" Margin="8,0,0,0" Click="DeletePreset_Click" />
+                                      SelectionChanged="Preset_SelectionChanged" />                            <ui:Button Grid.Column="1" Content="新建" Margin="8,0,0,0" Click="NewPreset_Click" />
+                            <ui:Button Grid.Column="2" Content="另存为" Margin="8,0,0,0" Click="SaveAsPreset_Click" />
+                            <ui:Button Grid.Column="3" Content="重命名" Margin="8,0,0,0" Click="RenamePreset_Click" />
+                            <ui:Button Grid.Column="4" Content="删除" Margin="8,0,0,0" Click="DeletePreset_Click" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -76,40 +74,49 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,8,0,0">
-                                <TextBlock Text="AppID" FontWeight="Medium" />
-                                <TextBox Text="{Binding AppId, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,4,0,0">
+                                <TextBlock Text="AppID" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox PlaceholderText="3513350"
+                                            Text="{Binding AppId, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[AppId]}"
                                            Visibility="{Binding VisibleFieldErrors[AppId], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,8,0,0">
-                                <TextBlock Text="DepotID" FontWeight="Medium" />
-                                <TextBox Text="{Binding DepotId, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,4,0,0">
+                                <TextBlock Text="DepotID" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox PlaceholderText="3513351"
+                                            Text="{Binding DepotId, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[DepotId]}"
                                            Visibility="{Binding VisibleFieldErrors[DepotId], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,8,0,0">
-                                <TextBlock Text="显示名称" FontWeight="Medium" />
-                                <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,12,0,0">
+                                <TextBlock Text="显示名称" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox PlaceholderText="Wuthering Waves"
+                                            Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[DisplayName]}"
                                            Visibility="{Binding VisibleFieldErrors[DisplayName], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,8,0,0">
-                                <TextBlock Text="安装目录名" FontWeight="Medium" />
-                                <TextBox Text="{Binding InstallDir, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,12,0,0">
+                                <TextBlock Text="安装目录名" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox PlaceholderText="Wuthering Waves"
+                                            Text="{Binding InstallDir, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[InstallDir]}"
                                            Visibility="{Binding VisibleFieldErrors[InstallDir], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,8,0,0">
-                                <TextBlock Text="语言（ACF UserConfig.language）" FontWeight="Medium" />
+                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,12,0,0">
+                                <TextBlock Text="语言（ACF UserConfig.language）" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding Language}">
                                     <ComboBoxItem Tag="schinese" Content="schinese · 简体中文" />
                                     <ComboBoxItem Tag="tchinese" Content="tchinese · 繁體中文" />
@@ -120,7 +127,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,10,0,0"
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,12,0,0"
                                    Text="可在 steamdb.info/app/&lt;AppID&gt;/depots/ 查任意游戏的 AppID / DepotID。" />
                     </StackPanel>
                 </Border>
@@ -129,45 +136,51 @@
                     <StackPanel>
                         <TextBlock Text="可执行文件" Style="{StaticResource SideloadH2}" />
 
-                        <TextBlock Text="真实游戏 exe（启动命令指向它）" FontWeight="Medium" Margin="0,8,0,4" />
+                        <TextBlock Text="真实游戏 exe（启动命令指向它）" FontWeight="Medium" Margin="0,4,0,6"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding GameExecutablePath, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0"
-                                    Command="{Binding BrowseGameExecutableCommand}" />
+                            <ui:TextBox PlaceholderText="…\Client-Win64-Shipping.exe"
+                                        Text="{Binding GameExecutablePath, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0"
+                                       Command="{Binding BrowseGameExecutableCommand}" />
                         </Grid>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
-                                   Text="国服游戏通常填客户端主程序（如 Client-Win64-Shipping.exe），而不是启动器。" />
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
+                                   Text="国服游戏通常填客户端主程序，而不是启动器。" />
 
-                        <TextBlock Text="游戏启动器（可选）" FontWeight="Medium" Margin="0,12,0,4" />
+                        <TextBlock Text="游戏启动器（可选）" FontWeight="Medium" Margin="0,14,0,6"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding LauncherExecutablePath, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0"
-                                    Command="{Binding BrowseLauncherExecutableCommand}" />
+                            <ui:TextBox PlaceholderText="…\launcher.exe"
+                                        Text="{Binding LauncherExecutablePath, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:Button Grid.Column="1" Content="浏览…" Margin="8,0,0,0"
+                                       Command="{Binding BrowseLauncherExecutableCommand}" />
                         </Grid>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
                                    Text="多数国服客户端需要先跑启动器更新；该路径可随预设保存。" />
 
-                        <TextBlock Text="启动参数（可选）" FontWeight="Medium" Margin="0,12,0,4" />
-                        <TextBox Text="{Binding LaunchArguments, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="例如 -krqlv=uhd" />
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
+                        <TextBlock Text="启动参数（可选）" FontWeight="Medium" Margin="0,14,0,6"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ui:TextBox PlaceholderText="-krqlv=uhd"
+                                    Text="{Binding LaunchArguments, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
                                    Text="拼接为 &quot;exe&quot; 参数 %command%，用于区服/画质等必填参数。" />
 
-                        <TextBlock Text="Steam 占位文件名" FontWeight="Medium" Margin="0,12,0,4" />
-                        <TextBox Text="{Binding PlaceholderFileName, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="留空则用 &lt;显示名&gt;.exe" />
+                        <TextBlock Text="Steam 占位文件名" FontWeight="Medium" Margin="0,14,0,6"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ui:TextBox PlaceholderText="留空则用 &lt;显示名&gt;.exe"
+                                    Text="{Binding PlaceholderFileName, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Style="{StaticResource SideloadError}"
                                    Text="{Binding VisibleFieldErrors[PlaceholderFileName]}"
                                    Visibility="{Binding VisibleFieldErrors[PlaceholderFileName], Converter={StaticResource NonEmpty}}" />
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
                                    Text="必须等于 Steam appinfo 登记的可执行文件名（如 launcher.exe），不是上面那个真实 exe。" />
                     </StackPanel>
                 </Border>
@@ -175,26 +188,28 @@
                 <Border Style="{StaticResource SideloadCard}" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Text="BuildID 与 Manifest" Style="{StaticResource SideloadH2}" />
-                        <Button Content="从 SteamDB 自动获取" Margin="0,4,0,8"
-                                IsEnabled="{Binding CanFetch}"
-                                Command="{Binding FetchFromSteamDbCommand}" />
+                        <ui:Button Content="从 SteamDB 自动获取" Margin="0,0,0,12"
+                                   IsEnabled="{Binding CanFetch}"
+                                   Command="{Binding FetchFromSteamDbCommand}" />
 
-                        <Grid Margin="0,4,0,0">
+                        <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="16" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="BuildID" FontWeight="Medium" />
-                                <TextBox Text="{Binding BuildId, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="BuildID" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox Text="{Binding BuildId, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[BuildId]}"
                                            Visibility="{Binding VisibleFieldErrors[BuildId], Converter={StaticResource NonEmpty}}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Manifest" FontWeight="Medium" />
-                                <TextBox Text="{Binding Manifest, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="Manifest" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:TextBox Text="{Binding Manifest, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Style="{StaticResource SideloadError}"
                                            Text="{Binding VisibleFieldErrors[Manifest]}"
                                            Visibility="{Binding VisibleFieldErrors[Manifest], Converter={StaticResource NonEmpty}}" />
@@ -210,30 +225,30 @@
                             <Run Text="本预设将写入：" />
                             <Run Text="{Binding ResolvedLibraryPath, Mode=OneWay}" FontWeight="SemiBold" />
                         </TextBlock>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,4,0,0"
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,6,0,0"
                                    Text="留空表示使用设置页的默认库；多个 Steam 库时可在这里单独指定。" />
-                        <TextBox Margin="0,8,0,0"
-                                 Text="{Binding TargetLibraryPath, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="例如 D:\SteamLibrary，留空则用默认库" />
+                        <ui:TextBox Margin="0,8,0,0"
+                                    PlaceholderText="D:\SteamLibrary"
+                                    Text="{Binding TargetLibraryPath, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Border>
 
                 <StackPanel>
-                    <Button Content="生成配置" Padding="20,8" HorizontalAlignment="Stretch"
-                            Background="{StaticResource SideloadAccentBrush}" Foreground="White"
-                            IsEnabled="{Binding CanGenerate}"
-                            Command="{Binding GenerateCommand}" />
-                    <Button Content="复制启动命令到剪贴板" Padding="16,8" Margin="0,8,0,0"
-                            HorizontalAlignment="Stretch"
-                            IsEnabled="{Binding CanCopyCommand}"
-                            Command="{Binding CopyLaunchCommandCommand}" />
-                    <Button Content="打开游戏启动器" Padding="16,8" Margin="0,8,0,0"
-                            HorizontalAlignment="Stretch"
-                            IsEnabled="{Binding CanOpenLauncher}"
-                            Command="{Binding OpenLauncherCommand}" />
-                    <Button Content="保存当前配置" Padding="16,8" Margin="0,8,0,0"
-                            HorizontalAlignment="Stretch"
-                            Command="{Binding SaveCurrentCommand}" />
+                    <ui:Button Content="生成配置" Padding="20,10" HorizontalAlignment="Stretch"
+                               Appearance="Primary"
+                               IsEnabled="{Binding CanGenerate}"
+                               Command="{Binding GenerateCommand}" />
+                    <ui:Button Content="复制启动命令到剪贴板" Padding="16,10" Margin="0,8,0,0"
+                               HorizontalAlignment="Stretch"
+                               IsEnabled="{Binding CanCopyCommand}"
+                               Command="{Binding CopyLaunchCommandCommand}" />
+                    <ui:Button Content="打开游戏启动器" Padding="16,10" Margin="0,8,0,0"
+                               HorizontalAlignment="Stretch"
+                               IsEnabled="{Binding CanOpenLauncher}"
+                               Command="{Binding OpenLauncherCommand}" />
+                    <ui:Button Content="保存当前配置" Padding="16,10" Margin="0,8,0,0"
+                               HorizontalAlignment="Stretch"
+                               Command="{Binding SaveCurrentCommand}" />
                 </StackPanel>
             </StackPanel>
 
@@ -248,10 +263,10 @@
                             <Run Text="② 点「复制启动命令」" /><LineBreak />
                             <Run Text="③ Steam 库右键游戏 → 属性 → 启动选项 → 粘贴" />
                         </TextBlock>
-                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,8,0,0"
+                        <TextBlock Style="{StaticResource SideloadCaption}" Margin="0,10,0,0"
                                    Text="缺少第 ③ 步时，Steam 会去启动占位文件而不是游戏本体。" />
-                        <TextBlock Style="{StaticResource SideloadBody}" Margin="0,8,0,0"
-                                   Foreground="#FF6FCF97"
+                        <TextBlock Style="{StaticResource SideloadBody}" Margin="0,10,0,0"
+                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"
                                    Text="✅ 第 ① 步已完成：配置已生成"
                                    Visibility="{Binding HasGenerated, Converter={StaticResource BoolVisible}}" />
                     </StackPanel>
@@ -261,12 +276,11 @@
                     <StackPanel>
                         <Grid>
                             <TextBlock Text="运行日志" Style="{StaticResource SideloadH2}" />
-                            <Button Content="清空" HorizontalAlignment="Right" Padding="8,2"
-                                    Click="ClearLog_Click" />
+                            <ui:Button Content="清空" HorizontalAlignment="Right" Padding="10,4"
+                                       Click="ClearLog_Click" />
                         </Grid>
-                        <Border Background="#FF17191C" BorderBrush="#FF2C3037" BorderThickness="1"
-                                CornerRadius="4" Height="360" Margin="0,8,0,0">
-                            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="8">
+                        <Border Style="{StaticResource SideloadLogSurface}" Height="400" Margin="0,8,0,0">
+                            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="10">
                                 <ItemsControl x:Name="LogList" ItemsSource="{Binding LogLines}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -281,4 +295,4 @@
             </StackPanel>
         </Grid>
     </ScrollViewer>
-</UserControl>
+</Page>

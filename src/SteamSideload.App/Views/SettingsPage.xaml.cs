@@ -7,18 +7,24 @@ using SteamSideload.Core.Services;
 
 namespace SteamSideload.App.Views;
 
-public partial class SettingsView : UserControl
+public partial class SettingsPage : Page
 {
+    /// <summary>NavigationView 用无参构造创建缓存页面；依赖从 <see cref="App.Services"/> 取。</summary>
+    public SettingsPage()
+        : this(App.Services)
+    {
+    }
+
     private readonly SettingsViewModel _viewModel;
     private readonly IFilePickerService _files;
 
-    public SettingsView(AppServices services)
+    public SettingsPage(AppServices services)
         : this(services.Settings, services.Locator, services.Dialogs, services.Files)
     {
     }
 
-    /// <summary>测试与替换依赖用；正式代码走 <see cref="SettingsView(AppServices)"/>。</summary>
-    public SettingsView(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs, IFilePickerService files)
+    /// <summary>测试与替换依赖用；正式代码走 <see cref="SettingsPage(AppServices)"/>。</summary>
+    public SettingsPage(SettingsCoordinator settings, ISteamLocator locator, IDialogService dialogs, IFilePickerService files)
     {
         InitializeComponent();
 
@@ -26,6 +32,8 @@ public partial class SettingsView : UserControl
         _files = files;
         DataContext = _viewModel;
     }
+
+    public SettingsViewModel ViewModel => _viewModel;
 
     private void Detect_Click(object sender, RoutedEventArgs e) => _viewModel.DetectCommand.Execute(null);
 

@@ -95,7 +95,7 @@ E:\MAIN\Custom\SteamSideload\
 | 工程 | 包 |
 |---|---|
 | Core | `Microsoft.Win32.Registry`（注册表探测）。其余用 BCL：`System.Text.Json`、`System.Net.Http` |
-| App | `CommunityToolkit.Mvvm` 8.x、`AdonisUI` 1.17.1、`AdonisUI.ClassicTheme` 1.17.1 |
+| App | `CommunityToolkit.Mvvm` 8.x、`WPF-UI` 4.3.0（FluentWindow / NavigationView / 主题令牌） |
 | Tests | `xunit`、`Microsoft.NET.Test.Sdk`、`xunit.runner.visualstudio` |
 
 不引入 DI 容器：服务在 `App.OnStartup` 里手工组装并传给 ViewModel，规模不支撑容器。
@@ -374,7 +374,7 @@ Generate()
 
 ## 11. UI
 
-单窗口、无边框保留系统标题栏，左侧 180px 自绘导航（`自定义 Manifest` / `设置`），右侧内容区。AdonisUI 提供深浅色基础，`Themes\` 里定义品牌色与排版。
+单窗口，`ui:FluentWindow` + `ui:NavigationView`（左侧导航，`自定义 Manifest` / `设置`），跟随系统深浅色（`SystemThemeWatcher`），Win11 使用 Mica 背景。卡片与文字颜色全部取 WPF UI 主题令牌（`DynamicResource`），不写死颜色。`Themes/Typography.xaml` 只定义字号与语义样式。
 
 实现偏差（2026-12-01，经审查与实测后调整）：自定义页改为左右两栏（左表单、右引导+日志），因为日志放在长表单底部不可用；字段错误分"完整校验"与"仅显示用户碰过的字段"两份，避免空表单满屏红字。
 

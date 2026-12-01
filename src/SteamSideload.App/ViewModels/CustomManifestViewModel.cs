@@ -144,6 +144,9 @@ public sealed partial class CustomManifestViewModel : ObservableObject
                                    && !string.IsNullOrWhiteSpace(_settings.DefaultLibraryPath)
                                    && !string.IsNullOrWhiteSpace(_settings.SteamId64);
 
+    /// <summary>供 InfoBar 直接绑定 IsOpen，省掉一个取反转换器。</summary>
+    public bool IsGlobalConfigMissing => !HasGlobalConfig;
+
     /// <summary>本预设将写入的库；预设覆盖为空时回落到全局默认库。</summary>
     public string ResolvedLibraryPath =>
         string.IsNullOrWhiteSpace(TargetLibraryPath) ? _settings.DefaultLibraryPath : TargetLibraryPath;
@@ -689,6 +692,7 @@ public sealed partial class CustomManifestViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDirty));
         OnPropertyChanged(nameof(CanGenerate));
         OnPropertyChanged(nameof(HasGlobalConfig));
+        OnPropertyChanged(nameof(IsGlobalConfigMissing));
         OnPropertyChanged(nameof(ResolvedLibraryPath));
         OnPropertyChanged(nameof(CanCopyCommand));
         OnPropertyChanged(nameof(CanOpenLauncher));

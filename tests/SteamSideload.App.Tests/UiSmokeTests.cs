@@ -10,54 +10,46 @@ using Xunit;
 namespace SteamSideload.App.Tests;
 
 /// <summary>
-/// WPF 视图的加载冒烟测试：XAML 里的 StaticResource 拼错、绑定路径写错导致
-/// InitializeComponent 抛 XamlParseException 时，这里会立刻失败，
-/// 不必等手工点开页面才发现。
+/// WPF 页面的加载冒烟测试：XAML 里的 StaticResource 拼错、控件命名空间写错导致
+/// InitializeComponent 抛异常时，这里会立刻失败，不必等手工点开页面才发现。
+/// （绑定路径错误不会抛异常，这层测试管不到。）
+///
+/// 两个页面必须在同一个 STA 线程上构造：Application/主题资源属于创建它的线程，
+/// 跨线程访问已冻结的主题笔刷会抛 InvalidOperationException。
 /// </summary>
 public class UiSmokeTests
 {
     [Fact]
-    public void SettingsView_Loads() => OnStaThread(() =>
+    public void Pages_Load() => OnStaThread(() =>
     {
         EnsureApplicationResources();
 
-        var view = new SettingsView(
+        var settings = new SettingsPage(
             new SettingsCoordinator(new FakeStore()), new FakeLocator(), new FakeDialogs(), new FakeFiles());
 
-        Assert.NotNull(view.Content);
-        Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(view.DataContext);
-    });
+        Assert.NotNull(settings.Content);
+        Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(settings.DataContext);
 
-    [Fact]
-    public void CustomManifestView_Loads() => OnStaThread(() =>
-    {
-        EnsureApplicationResources();
-
-        var view = new CustomManifestView(
+        var manifest = new CustomManifestPage(
             new SettingsCoordinator(new FakeStore()), new FakeDialogs(), new FakeFiles(), new FakeClipboard(),
             new FakeWriter(), new FakeScanner(), new FakeGuard(), new FakeSteamDb(),
             new FakeLogSink(), new ManualTimeProvider());
 
-        Assert.NotNull(view.Content);
-        Assert.Single(view.ViewModel.Presets);
+        Assert.NotNull(manifest.Content);
+        Assert.Single(manifest.ViewModel.Presets);
     });
 
+    /// <summary>
+    /// 直接加载真实的 App.xaml：主题字典与控件字典都由它提供，
+    /// 手写一份资源列表会和实际启动路径漂移。
+    /// </summary>
     internal static void EnsureApplicationResources()
     {
         if (Application.Current != null)
             return;
 
-        var app = new Application();
-        foreach (var uri in new[]
-                 {
-                     "pack://application:,,,/AdonisUI;component/ColorSchemes/Dark.xaml",
-                     "pack://application:,,,/AdonisUI.ClassicTheme;component/Resources.xaml",
-                     "pack://application:,,,/SteamSideload;component/Themes/Typography.xaml",
-                     "pack://application:,,,/SteamSideload;component/Themes/Brand.xaml"
-                 })
-        {
-            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(uri) });
-        }
+        var app = new SteamSideload.App.App();
+        app.InitializeComponent();
     }
 
     internal static void OnStaThread(Action action)

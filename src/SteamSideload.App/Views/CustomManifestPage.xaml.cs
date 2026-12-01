@@ -8,12 +8,21 @@ using SteamSideload.Core.Services;
 
 namespace SteamSideload.App.Views;
 
-public partial class CustomManifestView : UserControl
+public partial class CustomManifestPage : Page
 {
+    /// <summary>NavigationView 用无参构造创建缓存页面；依赖从 <see cref="App.Services"/> 取。</summary>
+    public CustomManifestPage()
+        : this(App.Services)
+    {
+    }
+
+    /// <summary>用户点「去设置」时触发；由 MainWindow 负责导航。</summary>
+    public static event Action? NavigateToSettings;
+
     private readonly CustomManifestViewModel _viewModel;
     private bool _suppressPresetSelection;
 
-    public CustomManifestView(AppServices services)
+    public CustomManifestPage(AppServices services)
         : this(
             services.Settings, services.Dialogs, services.Files, services.ClipboardService,
             services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
@@ -21,8 +30,8 @@ public partial class CustomManifestView : UserControl
     {
     }
 
-    /// <summary>测试与替换依赖用；正式代码走 <see cref="CustomManifestView(AppServices)"/>。</summary>
-    public CustomManifestView(
+    /// <summary>测试与替换依赖用；正式代码走 <see cref="CustomManifestPage(AppServices)"/>。</summary>
+    public CustomManifestPage(
         SettingsCoordinator settings,
         IDialogService dialogs,
         IFilePickerService files,
@@ -49,11 +58,8 @@ public partial class CustomManifestView : UserControl
 
     public CustomManifestViewModel ViewModel => _viewModel;
 
-    /// <summary>用户点「去设置」时触发；由 MainWindow 负责切页。</summary>
-    public event EventHandler? NavigateToSettingsRequested;
-
     private void GoSettings_Click(object sender, RoutedEventArgs e) =>
-        NavigateToSettingsRequested?.Invoke(this, EventArgs.Empty);
+        NavigateToSettings?.Invoke();
 
     private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         Dispatcher.BeginInvoke(new Action(() => LogScroll.ScrollToEnd()));
