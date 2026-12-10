@@ -49,6 +49,8 @@
 
 后续 `v0.1.1`（同日，内容为「关于」区块、侧栏更新入口、MIT 许可证）：Actions 全绿，`SteamSideload-0.1.1-win-x64.zip` 2.97 MB / `-selfcontained.zip` 65.98 MB；从 Release 下载后实测 exe 的 `ProductVersion` 为 `0.1.1+f693cc0…`、双击可启动、侧栏显示 `v0.1.1 · .NET 8`；`/releases/latest` 已指向 v0.1.1（应用内检查更新据此判断）。
 
+`v0.1.3`（2026-12-10，应用内自动更新）：首次带 `.sha256` 资产。下载 `SteamSideload-0.1.3-win-x64.zip` 实测 `Get-FileHash` 与发布的哈希**完全一致**（`f1d89e11…`），解压后 exe 版本 `0.1.3+da5b9bb…`。注意：v0.1.0～v0.1.2 的客户端不含更新代码，需手动更新一次；自 v0.1.3 起才可用应用内更新。
+
 ## 3. 手工验证（真实运行）
 
 | 项目 | 结果 | 证据 |
