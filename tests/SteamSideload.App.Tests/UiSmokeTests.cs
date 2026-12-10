@@ -26,7 +26,7 @@ public class UiSmokeTests
 
         var settings = new SettingsPage(
             new SettingsCoordinator(new FakeStore()), new FakeLocator(), new FakeDialogs(), new FakeFiles(),
-            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher());
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher(), new FakeUpdateInstaller());
 
         Assert.NotNull(settings.Content);
         Assert.IsType<SteamSideload.App.ViewModels.SettingsViewModel>(settings.DataContext);

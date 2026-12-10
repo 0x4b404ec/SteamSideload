@@ -8,6 +8,7 @@
 
     <Page.Resources>
         <inf:NonEmptyStringToVisibilityConverter x:Key="NonEmpty" />
+        <inf:BoolToVisibilityConverter x:Key="BoolVisible" />
     </Page.Resources>
 
     <!-- 外层 NavigationView 已提供滚动容器：页面内再套 ScrollViewer 会拿到无限高度，滚不动 -->
@@ -125,6 +126,16 @@
                     <TextBlock Text="{Binding UpdateStatus, Mode=OneWay}"
                                Style="{StaticResource SideloadCaption}" Margin="0,8,0,0"
                                Visibility="{Binding UpdateStatus, Converter={StaticResource NonEmpty}}" />
+
+                    <!-- 下载/校验进度：只在安装过程中显示 -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                Visibility="{Binding IsUpdating, Converter={StaticResource BoolVisible}}">
+                        <ProgressBar Width="260" Height="4" Minimum="0" Maximum="100"
+                                     Value="{Binding UpdateProgress, Mode=OneWay}"
+                                     VerticalAlignment="Center" />
+                        <ui:Button Content="取消" Padding="10,4" Margin="10,0,0,0"
+                                   Command="{Binding CancelUpdateCommand}" />
+                    </StackPanel>
 
                     <!-- 外部链接 -->
                     <Grid Margin="0,18,0,0">

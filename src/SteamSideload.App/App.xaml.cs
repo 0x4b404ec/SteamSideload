@@ -15,6 +15,16 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // 自动更新：暂存区里的新版本以更新器身份运行。这条路径必须早于单实例守卫，
+        // 否则会被当成"第二个实例"去唤起旧进程。
+        if (UpdateApplyCommand.TryParse(e.Args, out var applyRequest))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            UpdateApplyCommand.Run(applyRequest);
+            Shutdown();
+            return;
+        }
+
         base.OnStartup(e);
 
         // 单实例：已有进程在跑就把它拉到前台，然后自己退出。

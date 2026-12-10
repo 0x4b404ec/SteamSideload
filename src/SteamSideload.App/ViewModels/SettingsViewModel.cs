@@ -33,13 +33,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         ISteamLocator locator,
         IDialogService dialogs,
         UpdateCoordinator updates,
-        IUrlLauncher links)
+        IUrlLauncher links,
+        IUpdateInstaller installer,
+        Func<StagedUpdate, Task<bool>>? restartHandler = null)
     {
         _settings = settings;
         _locator = locator;
         _dialogs = dialogs;
         _updates = updates;
         _links = links;
+        _installer = installer;
+        _restartHandler = restartHandler;
 
         var current = settings.Current;
         SteamInstallPath = current.SteamInstallPath;

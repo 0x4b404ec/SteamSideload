@@ -14,7 +14,8 @@ public class SettingsViewModelTests
             locator ?? new FakeLocator(),
             dialogs ?? new FakeDialogs(),
             new UpdateCoordinator(new FakeUpdateChecker()),
-            new FakeUrlLauncher());
+            new FakeUrlLauncher(),
+            new FakeUpdateInstaller());
 
     [Fact]
     public void Detect_FillsCandidatesFromLocator()
@@ -78,7 +79,7 @@ public class SettingsViewModelTests
         using var lib = new TempDir(withSteamApps: true);
         var coordinator = new SettingsCoordinator(new FakeStore());
         var vm = new SettingsViewModel(coordinator, new FakeLocator(), new FakeDialogs(),
-            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher());
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher(), new FakeUpdateInstaller());
 
         vm.SteamInstallPath = @"C:\Steam";
         vm.DefaultLibraryPath = lib.Path;

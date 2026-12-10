@@ -39,6 +39,7 @@ public sealed class AppServices
         var checker = new GithubUpdateChecker(new HttpClient(), AppInfo.Repository, AppInfo.Version);
         Updates = checker;
         UpdateState = new UpdateCoordinator(checker);
+        Updater = new UpdateInstaller(new HttpUpdateDownloader(new HttpClient()));
     }
 
     public ILogSink Log { get; }
@@ -60,4 +61,7 @@ public sealed class AppServices
 
     /// <summary>侧栏更新入口与设置页共享的更新状态。</summary>
     public UpdateCoordinator UpdateState { get; }
+
+    /// <summary>下载、校验、解压与拉起更新器。</summary>
+    public IUpdateInstaller Updater { get; }
 }

@@ -135,7 +135,7 @@ public class LaunchOptionsFlowTests : IDisposable
             new[] { new LibraryInfo(_root.FullName, Path.Combine(_root.FullName, "steamapps")) }));
         var dialogs = new FakeDialogs();
         var vm = new SettingsViewModel(new SettingsCoordinator(new FakeStore()), locator, dialogs,
-            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher())
+            new UpdateCoordinator(new FakeUpdateChecker()), new FakeUrlLauncher(), new FakeUpdateInstaller())
         {
             SteamId64 = "76561198000000000"   // 错误值
         };

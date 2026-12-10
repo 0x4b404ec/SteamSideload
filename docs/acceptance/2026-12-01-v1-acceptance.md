@@ -14,9 +14,9 @@
 
 | 测试工程 | 用例数 | 结果 |
 |---|---|---|
-| `SteamSideload.Core.Tests` | 147 | 全绿 |
-| `SteamSideload.App.Tests` | 90 | 全绿 |
-| 合计 | 237 | 全绿 |
+| `SteamSideload.Core.Tests` | 164 | 全绿 |
+| `SteamSideload.App.Tests` | 96 | 全绿 |
+| 合计 | 260 | 全绿 |
 
 命令：`dotnet test`（解决方案根目录）。
 
@@ -83,6 +83,7 @@
 | 检查更新（GitHub Releases API） | 通过 | 实测 `api.github.com/repos/0x4b404ec/SteamSideload/releases/latest` 返回 `tag_name: v0.1.0` 与两个资产；Core 侧 24 个用例覆盖版本比较/404/非 2xx/坏 JSON/超时，App 侧 8 个用例覆盖四种结局的文案与"查不到 ≠ 已最新" |
 | 侧栏「可更新」入口 | 通过 | 截图：版本号上方出现蓝色 `⬇ v0.1.0 可更新`；点击后跳到设置页、滚到「关于」并显示蓝色引导语 `检测到新版本 v0.1.0，点右侧「检查更新」查看详情并下载。`（临时把当前版本改成 0.0.9 触发，验证后已还原） |
 | 游戏信息区两个外链按钮 | 通过 | 截图：`更新` 左侧多了两个图标按钮（数据库 / 地球），无 AppID 时禁用；实跑后 `config\steamdb-cache.json` 里出现 `"Homepage": "https://zenless.hoyoverse.com/"`，证明 `extended.homepage` 已贯通到本地；地址规则 10 个用例覆盖（含 `file:` / 无协议 / `javascript:` 一律拒绝并回落到 extended 页） |
+| 应用内自动更新（下载 → 校验 → 替换 → 重启） | 通过（端到端实跑） | 把 Debug 输出复制成"旧安装"，用暂存区的新版本执行 `--apply-update`：退出码 0、新文件已覆盖、`config\settings.json` 与 `logs\app.log` 原样保留、`.update-backup` 留有备份、`logs\update.log` 记录全过程。单测另覆盖挑包（框架依赖/自包含精确匹配）、sha256 解析与比对、下载进度、以及"无校验文件绝不安装" |
 | 空表单不显示满屏红字 | 通过 | 截图（首版曾全部标红，已修正） |
 | Steam 环境自动探测 | 通过 | 日志：`已探测到 Steam：D:\Program Files (x86)\Steam（1 个库）` |
 | 日志落盘 | 通过 | `%LOCALAPPDATA%\SteamSideload\logs\app-20261201.log`，中文正常无乱码 |

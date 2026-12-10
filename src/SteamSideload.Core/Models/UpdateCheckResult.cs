@@ -22,13 +22,21 @@ public enum UpdateCheckStatus
     Failed
 }
 
+/// <summary>Release 上的一个资产文件。</summary>
+/// <param name="Name">文件名，如 <c>SteamSideload-0.1.2-win-x64.zip</c>。</param>
+/// <param name="DownloadUrl">直链（GitHub 的 <c>browser_download_url</c>）。</param>
+/// <param name="SizeBytes">字节数，用于进度与粗校验。</param>
+public sealed record ReleaseAsset(string Name, string DownloadUrl, long SizeBytes);
+
 /// <summary>一次更新检查的结果。</summary>
 /// <param name="Status">结局，决定界面文案。</param>
 /// <param name="LatestVersion">远端版本号（已去掉 v 前缀、去掉预发布后缀），不可用时为 null。</param>
 /// <param name="ReleaseUrl">远端 Release 页面地址，用于"打开下载页"。</param>
 /// <param name="Detail">失败原因（HTTP 状态、异常消息等），供提示用；成功时为 null。</param>
+/// <param name="Assets">Release 附带的文件列表，供自动更新按安装形态挑包。</param>
 public sealed record UpdateCheckResult(
     UpdateCheckStatus Status,
     string? LatestVersion = null,
     string? ReleaseUrl = null,
-    string? Detail = null);
+    string? Detail = null,
+    IReadOnlyList<ReleaseAsset>? Assets = null);

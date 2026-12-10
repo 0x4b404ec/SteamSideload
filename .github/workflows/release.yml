@@ -72,6 +72,14 @@ jobs:
             -DestinationPath "dist\SteamSideload-$env:VERSION-win-x64.zip" -Force
           Compress-Archive -Path build\self-contained\* `
             -DestinationPath "dist\SteamSideload-$env:VERSION-win-x64-selfcontained.zip" -Force
+
+          # 应用内自动更新靠这个哈希判断包是否被篡改；没有它的版本不会自动安装。
+          Get-ChildItem dist -Filter *.zip | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -Path "$($_.FullName).sha256" -Value $hash -NoNewline -Encoding ascii
+            Write-Host "$($_.Name)  sha256=$hash"
+          }
+
           Get-ChildItem dist | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 2) } } | Format-Table -AutoSize
 
       - name: 创建 Release
@@ -87,5 +95,7 @@ jobs:
           )
           if ($env:VERSION -match '-') { $ghArgs += '--prerelease' }
           $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64.zip"
+          $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64.zip.sha256"
           $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64-selfcontained.zip"
+          $ghArgs += "dist\SteamSideload-$env:VERSION-win-x64-selfcontained.zip.sha256"
           gh @ghArgs

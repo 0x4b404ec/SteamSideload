@@ -18,6 +18,10 @@ public sealed partial class SettingsViewModel
 
     private readonly UpdateCoordinator _updates;
     private readonly IUrlLauncher _links;
+    private readonly IUpdateInstaller _installer;
+    private readonly Func<StagedUpdate, Task<bool>>? _restartHandler;
+
+    private CancellationTokenSource? _updateCts;
 
     public string AppName => AppInfo.ProductName;
 
@@ -40,11 +44,19 @@ public sealed partial class SettingsViewModel
     [ObservableProperty]
     private string _updateCallout = "";
 
+    /// <summary>下载/校验进行中：界面显示进度条与取消按钮。</summary>
+    [ObservableProperty]
+    private bool _isUpdating;
+
+    /// <summary>下载进度 0..100，用于绑定进度条。</summary>
+    [ObservableProperty]
+    private double _updateProgress;
+
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
         // 按钮不置灰，靠这里挡住连点：一次检查最多一个在飞。
-        if (IsCheckingUpdate)
+        if (IsCheckingUpdate || IsUpdating)
             return;
 
         IsCheckingUpdate = true;
@@ -54,7 +66,7 @@ public sealed partial class SettingsViewModel
         try
         {
             using var cts = new CancellationTokenSource(UpdateCheckTimeout);
-            ApplyUpdateResult(await _updates.CheckAsync(cts.Token));
+            await ApplyUpdateResultAsync(await _updates.CheckAsync(cts.Token));
         }
         finally
         {
@@ -62,7 +74,7 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    private void ApplyUpdateResult(UpdateCheckResult result)
+    private async Task ApplyUpdateResultAsync(UpdateCheckResult result)
     {
         switch (result.Status)
         {
@@ -70,11 +82,12 @@ public sealed partial class SettingsViewModel
                 UpdateStatus = $"发现新版本 v{result.LatestVersion}";
                 if (_dialogs.Confirm(
                         "发现新版本",
-                        $"当前 v{AppInfo.VersionText}，最新 v{result.LatestVersion}。\n\n打开下载页面？",
-                        "打开下载页",
+                        $"当前 v{AppInfo.VersionText}，最新 v{result.LatestVersion}。\n\n" +
+                        "现在下载并安装？完成后程序会自动重启。",
+                        "立即更新",
                         "稍后"))
                 {
-                    OpenLink(result.ReleaseUrl ?? AppInfo.ReleasesUrl);
+                    await StartUpdateAsync(result);
                 }
 
                 break;
@@ -92,6 +105,85 @@ public sealed partial class SettingsViewModel
             default:
                 UpdateStatus = $"检查失败：{result.Detail}";
                 break;
+        }
+    }
+
+    /// <summary>下载 → 校验 → 解压 → 交给外部决定是否重启（外部负责未保存改动的提示）。</summary>
+    private async Task StartUpdateAsync(UpdateCheckResult result)
+    {
+        var kind = UpdatePackageSelector.DetectKind(AppContext.BaseDirectory);
+        var package = UpdatePackageSelector.Select(result.Assets, result.LatestVersion ?? "", kind);
+
+        if (package is null)
+        {
+            // 版本对了但资产没上传（或名字变了）：不猜，直接引导去手动下载。
+            UpdateStatus = "该版本缺少匹配当前安装形态的安装包";
+            OfferManualDownload(result.ReleaseUrl);
+            return;
+        }
+
+        if (package.Checksum is null)
+        {
+            // 没有校验文件的版本一律不放行。
+            UpdateStatus = "该版本未提供校验文件，无法自动更新";
+            OfferManualDownload(result.ReleaseUrl);
+            return;
+        }
+
+        IsUpdating = true;
+        UpdateProgress = 0;
+        UpdateStatus = package.Kind == UpdateInstallKind.SelfContained
+            ? "正在下载（自包含包约 66 MB）…"
+            : "正在下载…";
+
+        _updateCts = new CancellationTokenSource();
+
+        try
+        {
+            var progress = new Progress<double>(value => UpdateProgress = Math.Round(value * 100));
+            var staged = await _installer.StageAsync(package, progress, _updateCts.Token);
+
+            UpdateProgress = 100;
+            UpdateStatus = "已下载并校验通过，正在重启…";
+
+            if (_restartHandler is null)
+            {
+                UpdateStatus = "无法自动重启，请手动关闭程序后重新打开";
+                return;
+            }
+
+            if (!await _restartHandler(staged))
+                UpdateStatus = "已取消更新，程序未做任何改动";
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateStatus = "已取消更新，程序未做任何改动";
+        }
+        catch (Exception ex)
+        {
+            // 下载/校验/解压失败时目标目录还没有被碰过，用户可以重试。
+            UpdateStatus = $"更新失败：{ex.Message}";
+        }
+        finally
+        {
+            IsUpdating = false;
+            _updateCts?.Dispose();
+            _updateCts = null;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelUpdate() => _updateCts?.Cancel();
+
+    private void OfferManualDownload(string? releaseUrl)
+    {
+        if (_dialogs.Confirm(
+                "需要手动下载",
+                "这个版本无法自动更新。要到 Release 页面手动下载吗？",
+                "打开下载页",
+                "关闭"))
+        {
+            OpenLink(releaseUrl ?? AppInfo.ReleasesUrl);
         }
     }
 

@@ -19,7 +19,9 @@ public partial class SettingsPage : Page
     private readonly IFilePickerService _files;
 
     public SettingsPage(AppServices services)
-        : this(services.Settings, services.Locator, services.Dialogs, services.Files, services.UpdateState, services.Links)
+        : this(
+            services.Settings, services.Locator, services.Dialogs, services.Files,
+            services.UpdateState, services.Links, services.Updater, restartHandler: null)
     {
     }
 
@@ -30,11 +32,13 @@ public partial class SettingsPage : Page
         IDialogService dialogs,
         IFilePickerService files,
         UpdateCoordinator updates,
-        IUrlLauncher links)
+        IUrlLauncher links,
+        IUpdateInstaller installer,
+        Func<StagedUpdate, Task<bool>>? restartHandler = null)
     {
         InitializeComponent();
 
-        _viewModel = new SettingsViewModel(settings, locator, dialogs, updates, links);
+        _viewModel = new SettingsViewModel(settings, locator, dialogs, updates, links, installer, restartHandler);
         _files = files;
         DataContext = _viewModel;
     }

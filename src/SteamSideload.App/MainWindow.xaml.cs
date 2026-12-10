@@ -23,6 +23,8 @@ public partial class MainWindow : FluentWindow
     private readonly SettingsPage _settingsPage;
     private readonly CachedPageProvider _pages;
     private readonly UpdateCoordinator _updateState;
+    private readonly IDialogService _dialogs;
+    private readonly IUpdateInstaller _updater;
 
     private NavigationViewItem? _settingsItem;
     private readonly Wpf.Ui.NavigationService _navigation;
@@ -33,6 +35,9 @@ public partial class MainWindow : FluentWindow
 
     public MainWindow(AppServices services)
     {
+        _dialogs = services.Dialogs;
+        _updater = services.Updater;
+
         _manifestViewModel = new CustomManifestViewModel(
             services.Settings, services.Dialogs, services.Files, services.ClipboardService,
             services.Writer, services.Scanner, services.SteamGuard, services.SteamDb,
@@ -41,7 +46,9 @@ public partial class MainWindow : FluentWindow
 
         _manifestPage = new CustomManifestPage(
             _manifestViewModel, services.Links, services.SteamDb, services.Cache, services.Dialogs);
-        _settingsPage = new SettingsPage(services);
+        _settingsPage = new SettingsPage(
+            services.Settings, services.Locator, services.Dialogs, services.Files,
+            services.UpdateState, services.Links, services.Updater, RestartForUpdateAsync);
         _pages = new CachedPageProvider()
             .Add(typeof(CustomManifestPage), _manifestPage)
             .Add(typeof(SettingsPage), _settingsPage);
@@ -109,6 +116,45 @@ public partial class MainWindow : FluentWindow
         // 不在侧栏直接检查，而是把人带到「关于」：那里有完整说明和下载入口。
         NavigateTo(typeof(SettingsPage));
         _settingsPage.PromptUpdateCheck(_updateState.LatestVersion ?? "");
+    }
+
+    /// <summary>
+    /// 更新包已下载并校验通过，由这里决定能不能立刻重启：
+    /// 先把未保存的表单改动处理掉，再拉起更新器并退出。
+    /// 返回 false 表示用户取消，此时目标目录还没有被改动，可以安全地继续用。
+    /// </summary>
+    private async Task<bool> RestartForUpdateAsync(StagedUpdate staged)
+    {
+        if (_manifestViewModel.IsDirty)
+        {
+            var save = _dialogs.Confirm(
+                "有未保存的改动",
+                "更新会重启程序，当前 manifest 的改动还没保存。\n\n先保存吗？",
+                "保存并更新",
+                "不保存");
+
+            if (save)
+            {
+                _manifestViewModel.SaveCurrentCommand.Execute(null);
+
+                // 保存失败（校验不过或目录不可写）时不要继续，否则改动会丢。
+                if (_manifestViewModel.IsDirty)
+                    return false;
+            }
+            else if (!_dialogs.Confirm(
+                         "确认放弃改动？",
+                         "不保存的话，这次修改会在重启后丢失。",
+                         "放弃改动并更新",
+                         "取消更新"))
+            {
+                return false;
+            }
+        }
+
+        // 更新器跑在暂存区，这里退出后它才会开始覆盖文件。
+        _updater.LaunchUpdater(staged, AppContext.BaseDirectory, Environment.ProcessId);
+        Application.Current.Shutdown();
+        return true;
     }
 
     /// <summary>标题栏左侧的小图标（与任务栏图标同源，用头部裁剪版避免糊）。</summary>

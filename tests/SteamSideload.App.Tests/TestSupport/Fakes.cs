@@ -91,3 +91,34 @@ public sealed class FakeUrlLauncher : IUrlLauncher
         Opened.Add(url);
     }
 }
+
+/// <summary>更新安装器桩：不碰网络与磁盘。</summary>
+public sealed class FakeUpdateInstaller : IUpdateInstaller
+{
+    public StagedUpdate Staged { get; set; } =
+        new("memory://root", "memory://staging", "memory://staging/SteamSideload.exe");
+
+    public Exception? ThrowOnStage { get; set; }
+
+    public int StageCount { get; private set; }
+
+    public UpdatePackage? LastPackage { get; private set; }
+
+    public IProgress<double>? LastProgress { get; private set; }
+
+    public List<StagedUpdate> Launched { get; } = new();
+
+    public Task<StagedUpdate> StageAsync(UpdatePackage package, IProgress<double>? progress, CancellationToken ct)
+    {
+        StageCount++;
+        LastPackage = package;
+        LastProgress = progress;
+
+        return ThrowOnStage != null
+            ? Task.FromException<StagedUpdate>(ThrowOnStage)
+            : Task.FromResult(Staged);
+    }
+
+    public void LaunchUpdater(StagedUpdate staged, string targetDirectory, int currentProcessId) =>
+        Launched.Add(staged);
+}

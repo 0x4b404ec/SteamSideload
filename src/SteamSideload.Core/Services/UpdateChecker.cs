@@ -69,6 +69,7 @@ public sealed class GithubUpdateChecker : IUpdateChecker
 
             var tag = root.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() : null;
             var url = root.TryGetProperty("html_url", out var urlElement) ? urlElement.GetString() : null;
+            var assets = ReadAssets(root);
 
             if (string.IsNullOrWhiteSpace(tag))
                 return new UpdateCheckResult(UpdateCheckStatus.Failed, Detail: "返回体里没有 tag_name");
@@ -78,8 +79,8 @@ public sealed class GithubUpdateChecker : IUpdateChecker
                 return new UpdateCheckResult(UpdateCheckStatus.Failed, Detail: $"无法解析版本号：{tag}");
 
             return latest > _currentVersion
-                ? new UpdateCheckResult(UpdateCheckStatus.UpdateAvailable, latest.ToString(3), url)
-                : new UpdateCheckResult(UpdateCheckStatus.UpToDate, latest.ToString(3), url);
+                ? new UpdateCheckResult(UpdateCheckStatus.UpdateAvailable, latest.ToString(3), url, Assets: assets)
+                : new UpdateCheckResult(UpdateCheckStatus.UpToDate, latest.ToString(3), url, Assets: assets);
         }
         catch (OperationCanceledException)
         {
@@ -90,6 +91,33 @@ public sealed class GithubUpdateChecker : IUpdateChecker
         {
             return new UpdateCheckResult(UpdateCheckStatus.Failed, Detail: ex.Message);
         }
+    }
+
+    /// <summary>读 Release 附带的文件列表；结构异常时返回空列表，不影响版本判断。</summary>
+    private static IReadOnlyList<ReleaseAsset> ReadAssets(JsonElement root)
+    {
+        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            return Array.Empty<ReleaseAsset>();
+
+        var result = new List<ReleaseAsset>();
+        foreach (var asset in assets.EnumerateArray())
+        {
+            if (asset.ValueKind != JsonValueKind.Object)
+                continue;
+
+            var name = asset.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
+            var url = asset.TryGetProperty("browser_download_url", out var urlElement)
+                ? urlElement.GetString()
+                : null;
+            var size = asset.TryGetProperty("size", out var sizeElement) && sizeElement.TryGetInt64(out var parsed)
+                ? parsed
+                : 0;
+
+            if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(url))
+                result.Add(new ReleaseAsset(name!, url!, size));
+        }
+
+        return result;
     }
 
     /// <summary>
